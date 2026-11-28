@@ -1,0 +1,93 @@
+/* ════════════════════════════════════════════════════
+   ESCENA PROPIA DE «ONDAS»
+   Lo común (cabecera, carril, botones, paneles, retos, mandos sobre el
+   lienzo, móvil) está en css/escena-comun.css, que se carga antes.
+════════════════════════════════════════════════════ */
+[hidden] { display: none !important; }
+
+/* Colores de las magnitudes (los mismos que en el lienzo) */
+body { --cA: #ff8f8f; --cL: #5ccfff; --cT: #5ee89a; --cf: #d9a8ff; --cv: #ffb36b; --cE: #ff9a3c; --cP: #ff6f7d; --cQ: #b48cff; }
+body.theme-light { --cA: #c2364a; --cL: #0b72a8; --cT: #0f7a46; --cf: #7c3aed; --cv: #b45309; --cE: #c2410c; --cP: #d42a3d; --cQ: #6d3fd6; }
+body.theme-marca { --cA: #dc2626; --cL: #0369a1; --cT: #047857; --cf: #7c3aed; --cv: #c2410c; --cE: #ea580c; --cP: #e11d48; --cQ: #7c3aed; }
+body.theme-contrast { --cA: #ff7777; --cL: #00ffff; --cT: #00ff88; --cf: #ff88ff; --cv: #ffaa00; --cE: #ffaa00; --cP: #ff5577; --cQ: #bb99ff; }
+.c-A { color: var(--cA) !important; } .c-f { color: var(--cf) !important; } .c-v { color: var(--cv) !important; } .c-Q { color: var(--cQ) !important; }
+
+/* Lo que solo se ve en un nivel */
+body:not(.nivel-bach) .solo-bach, body:not(.nivel-bach) .solo-bach-ayuda { display: none !important; }
+body.nivel-bach .solo-eso { display: none !important; }
+
+/* ── Cabecera: ESO · Bachillerato junto a los botones ── */
+.botones-sup .nivel .carril-btn { padding: 0 16px; }
+
+/* ── Fila de contexto: Foco · continua o pulso · Emitir pulso · frase · Pausa y Reiniciar ── */
+body .barra-sus { min-height: 54px; }
+.barra-sus .barra-sus-label { font-weight: 600; }
+.barra-sus .onda .carril-btn { padding: 0 18px; }
+#btn-pulso { min-width: 156px; }
+#btn-pulso:disabled { opacity: .4; cursor: default; }
+#btn-pulso:disabled:hover { border-color: var(--line); }
+body .barra-sus .sus-info { margin: 0 0 0 6px; font-size: .9rem; line-height: 1.35; }
+body .barra-sus .sus-info strong { font-weight: 600; color: var(--title); }
+body .barra-sus .sus-info em { font-size: .85rem; color: var(--muted); }
+.acciones-sim { display: flex; gap: 12px; margin-left: auto; }
+.acciones-sim .boton-suelto { min-width: 130px; }
+@media (max-width: 1180px) {
+    .acciones-sim { order: 2; }
+}
+
+/* ── Mandos del foco y del medio (sobre su tarjeta, posiciones del boceto) ── */
+.mandos-ondas { display: block; }
+.mandos-ondas > * { position: absolute; left: 0; right: 0; margin: 0; }
+.mandos-ondas .grupo { font: 400 calc(var(--u) * 12.5) system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--muted); white-space: nowrap; }
+.mandos-ondas .grupo b { font: 700 calc(var(--u) * 14) var(--font-fun); color: var(--muted); letter-spacing: calc(var(--u) * .6); margin-right: calc(var(--u) * 8); }
+.mandos-ondas .grupo span { opacity: .85; }
+.mandos-ondas .fila-slider { display: flex; justify-content: space-between; align-items: baseline; height: calc(var(--u) * 22); }
+body .mandos-ondas .fila-slider label { font: 600 calc(var(--u) * 16) var(--font-fun); color: var(--title); }
+.mandos-ondas .valor-slider { font: 700 calc(var(--u) * 17) var(--font-fun); }
+.mandos-ondas .fila-sl input[type="range"] { display: block; width: 100%; margin: calc(var(--u) * 9) 0 0; }
+.mandos-ondas .slider-bounds { display: flex; justify-content: space-between; margin: calc(var(--u) * 8) 0 0; color: var(--muted); font-size: calc(var(--u) * 12); opacity: .85; }
+.mandos-ondas.compacto .fila-slider label { font-size: calc(var(--u) * 15); }
+.mandos-ondas.compacto .valor-slider { font-size: calc(var(--u) * 16); }
+.mandos-ondas.compacto .fila-sl input[type="range"] { margin-top: calc(var(--u) * 5); }
+.mandos-ondas hr.sep { border: 0; border-top: 1.2px solid var(--line); opacity: .7; height: 0; }
+.mandos-ondas .fila-dx { display: flex; align-items: center; gap: calc(var(--u) * 10); }
+.mandos-ondas .fila-dx > span { font: 600 calc(var(--u) * 15) var(--font-fun); color: var(--muted); white-space: nowrap; }
+.mandos-ondas .fila-dx .carril { flex: 1; height: calc(var(--u) * 38); }
+.mandos-ondas .fila-dx .carril-btn { flex: 1; justify-content: center; height: 100%; font-size: calc(var(--u) * 15); padding: 0; }
+
+/* El lienzo: la cinta P se arrastra en horizontal; en vertical se desplaza la página */
+#canvas-container canvas { touch-action: pan-y; }
+
+/* ── Ajustes (⚙): ritmo y rótulos ── */
+.barra-sup .theme-panel .carril.ritmo { display: flex; height: 36px; }
+.barra-sup .theme-panel .carril.ritmo .carril-btn { flex: 1; justify-content: center; height: 28px; padding: 0 10px; font-size: .88rem; }
+.barra-sup .theme-panel { min-width: 300px; }
+
+/* ── Sello simulaciencia.es girado en vertical (lo coloca js/escena.js) ── */
+.sc-sello.sc-vertical { transform-origin: 50% 50%; }
+
+/* ── Móvil ── */
+@media (max-width: 760px) {
+    .barra-sup { grid-template-columns: 1fr auto; }
+    .barra-sup .modos { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+    .barra-sup .modos .carril-btn { flex: 1; justify-content: center; padding: 0 6px; }
+    .botones-sup .nivel .carril-btn { padding: 0 10px; }
+    body .barra-sus { flex-wrap: wrap; min-height: 0; }
+    .barra-sus .barra-sus-label { display: none; }
+    .barra-sus .onda .carril-btn { padding: 0 14px; }
+    #btn-pulso { min-width: 40px; width: 40px; padding: 0; }
+    .acciones-sim { order: 0; gap: 8px; }
+    .acciones-sim .boton-suelto { min-width: 40px; width: 40px; padding: 0; }
+    body .barra-sus .sus-info { order: 5; flex-basis: 100%; margin: 0 4px; font-size: .85rem; }
+}
+
+/* La franja de la mascota de la versión anterior (estilo-juego.css) ya no existe */
+body:not(.theme-contrast):not(.theme-marca) #canvas-container { padding: 0; }
+/* El ⚙ y su panel como los demás botones sueltos de la cabecera (estilo-juego.css los movía) */
+body:not(.theme-contrast):not(.theme-marca) .barra-sup .theme-btn { width: 40px; height: 40px; border-width: 1.5px; box-shadow: 0 3px 0 var(--boton-sombra); }
+body:not(.theme-contrast):not(.theme-marca) .barra-sup .theme-panel { top: 50px; right: 0; bottom: auto; }
+@media (max-width: 760px) {
+    .barra-sus #btn-pulso { order: 1; }
+    .barra-sus .carril.onda { order: 0; }
+    .acciones-sim { order: 2; margin-left: auto; }
+}
