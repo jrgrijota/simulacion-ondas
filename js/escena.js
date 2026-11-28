@@ -156,6 +156,16 @@ function estadoPanel() {
     }
     // 3. Pulso
     if (wave.kind === 'pulso') {
+        const comp = S.modo === 'comparar';
+        if (comp) {
+            if (ahora - S.tSello < 3500) return { tag: i18n.t('EL PULSO YA PASÓ POR P'), col: TAG.cam,
+                txt: i18n.t('Los dos pulsos siguen su camino y llevan energía hacia la derecha. La cinta P solo subió y bajó; la espira P solo fue y volvió: ni la cuerda ni el muelle viajan con la onda.') };
+            const pf = wave.pulseFront();
+            if (pf == null || pf > L_MEDIO + lam) return { tag: i18n.t('UN PULSO'), col: TAG.v,
+                txt: i18n.t('Pulsa «Emitir pulso»: el mismo vibrador lanza a la vez una cresta y un valle por la cuerda, y una compresión y un enrarecimiento por el muelle.') };
+            return { tag: i18n.t('EL PULSO AVANZA'), col: TAG.v,
+                txt: i18n.t('Los dos pulsos avanzan juntos hacia la derecha a {v} m/s. Mira la cinta P y la espira P: cuando llegue el pulso se moverán, pero no se irán con él.', { v: fx(wave.v, 2) }) };
+        }
         if (ahora - S.tSello < 3500) return { tag: i18n.t('EL PULSO YA PASÓ POR P'), col: TAG.cam,
             txt: i18n.t(muelle ? 'El pulso sigue su camino y lleva energía hacia la derecha. La espira P solo fue y volvió: el muelle no viaja con la onda.'
                                : 'El pulso sigue su camino y lleva energía hacia la derecha. La cinta P solo subió y bajó: la cuerda no viaja con la onda.') };
@@ -222,8 +232,8 @@ function dibujarEscena() {
         // momento clave: un pulso ha pasado por P
         if (wave.kind === 'pulso' && millis() - S.tSello < 3500) {
             const l = L[0], xp = l.X0 + S.xP * l.PX;
-            if (m) selloOndas(Math.max(14, Math.min(W - 264, xp + 30)), 6, i18n.t('ENERGÍA SÍ, MATERIA NO'), i18n.t(ES_MUELLE() ? 'la espira P fue y volvió a su sitio' : 'la cinta P subió, bajó y volvió a su sitio'), true, S.tSello);
-            else selloOndas(Math.max(24, Math.min(W - 340, xp + 58)), comp ? 150 : 34, i18n.t('ENERGÍA SÍ, MATERIA NO'), i18n.t(ES_MUELLE() ? 'la espira P fue y volvió a su sitio' : 'la cinta P subió, bajó y volvió a su sitio'), false, S.tSello);
+            if (m) selloOndas(Math.max(14, Math.min(W - 264, xp + 30)), 6, i18n.t('ENERGÍA SÍ, MATERIA NO'), i18n.t(comp ? 'la cinta P y la espira P volvieron a su sitio' : ES_MUELLE() ? 'la espira P fue y volvió a su sitio' : 'la cinta P subió, bajó y volvió a su sitio'), true, S.tSello);
+            else selloOndas(Math.max(24, Math.min(W - 340, xp + 58)), comp ? 150 : 34, i18n.t('ENERGÍA SÍ, MATERIA NO'), i18n.t(comp ? 'la cinta P y la espira P volvieron a su sitio' : ES_MUELLE() ? 'la espira P fue y volvió a su sitio' : 'la cinta P subió, bajó y volvió a su sitio'), false, S.tSello);
         }
     });
 }
@@ -267,7 +277,7 @@ function carrilCuerda(l, m) {
         if (n === 'P' && S.focoP) forma(E(xp, yp, 20, 20), { s: THEME.accent, sw: 2.5, dash: [4, 4] });
     });
     // momento clave: el recorrido de P
-    if (wave.kind === 'pulso' && millis() - S.tSello < 3500 && !m) T(X(S.xP) - 16, cy - aPx + 2, i18n.t('recorrido de P'), { fs: 12.5, a: 'end', c: THEME.P, sys: true });
+    if (wave.kind === 'pulso' && millis() - S.tSello < 3500 && !m) T(X(S.xP) - 16, cy + aPx + 2, i18n.t('recorrido de P'), { fs: 12.5, a: 'end', c: THEME.P, sys: true });
 }
 function etiquetasCuerda(l, m, X, Y) {
     const { cy, PX } = l, A = wave.A;
@@ -449,7 +459,8 @@ function dibujarEnergia() {
     let lab1, val1, fr1;
     if (wave.kind === 'continua') { lab1 = i18n.t('La onda ha avanzado'); val1 = fx(fr, 2) + ' m'; fr1 = fr / L_MEDIO; }
     else { lab1 = i18n.t('El pulso ha avanzado'); fr1 = pf == null ? 0 : Math.min(1, pf / L_MEDIO); val1 = pf == null ? '0 m' : pf > L_MEDIO ? i18n.t('más de 4 m') : fx(pf, 2) + ' m'; }
-    const labP = i18n.t(muelle ? 'La espira P ha avanzado con la onda' : 'La cinta P se ha movido hacia la derecha');
+    const comp = S.modo === 'comparar';
+    const labP = i18n.t(comp ? 'La cinta P y la espira P han avanzado con la onda' : muelle ? 'La espira P ha avanzado con la onda' : 'La cinta P se ha movido hacia la derecha');
     const Ener = (wave.A / A_REF) ** 2 * (wave.f / F_REF) ** 2, valE = fx(Ener, Ener < 10 ? 2 : 1) + ' E₀';
     const barra = (bx, by, bw, bh, frac, col, minW) => {
         forma(R(bx, by, bw, bh, bh / 2), { f: THEME.hund, s: THEME.linea, sw: 1.5 });
@@ -464,7 +475,7 @@ function dibujarEnergia() {
         const ol = { fs: 13.5, c: THEME.mut, sys: true };
         T(px, y + 62, lab1, ol); T(px + w, y + 62, val1, { fs: 15, w: 700, a: 'end', c: THEME.v });
         barra(px, y + 70, w, 12, fr1, TAG.v);
-        const lp = i18n.t(muelle ? 'La espira P ha avanzado' : 'La cinta P se ha movido a la derecha');
+        const lp = i18n.t(comp ? 'La cinta P y la espira P han avanzado' : muelle ? 'La espira P ha avanzado' : 'La cinta P se ha movido a la derecha');
         T(px, y + 108, lp, Object.assign({}, ol, { fs: caber(lp, w - 40, ol) })); T(px + w, y + 108, '0 m', { fs: 15, w: 700, a: 'end', c: THEME.P });
         T(px, y + 138, i18n.t('Energía que transporta'), ol); T(px + w, y + 138, valE, { fs: 15, w: 700, a: 'end', c: THEME.E });
         barra(px, y + 146, w, 12, Ener / E_MAX, TAG.E, 14);
@@ -478,12 +489,20 @@ function dibujarEnergia() {
     forma(R(px, y + 134, w, 14, 7), { f: THEME.hund, s: THEME.linea, sw: 1.5 });
     const xp = px + w * S.xP / L_MEDIO, yb = y + 141;
     forma(E(xp, yb, 8, 8), { f: TAG.P, s: INK, sw: 2.2 });
-    const tx = i18n.t(muelle ? 'solo va y viene' : 'solo sube y baja'), otx = { fs: 13, w: 600, c: THEME.P, sys: true };
-    const tw = anchoT(tx, otx), dcha = xp + 30 + tw < px + w - 6;
+    const tx = i18n.t(comp ? 'la cinta sube y baja; la espira va y viene' : muelle ? 'solo va y viene' : 'solo sube y baja'), otx = { fs: 13, w: 600, c: THEME.P, sys: true };
+    const tw = anchoT(tx, otx) + (comp ? 22 : 0), dcha = xp + 30 + tw < px + w - 6;
     const ax = dcha ? xp + 14 : xp - 14;
-    if (muelle) { flecha(ax, yb, ax + 8, yb, THEME.P, 1.8, 5); flecha(ax, yb, ax - 8, yb, THEME.P, 1.8, 5); }
-    else { flecha(ax, yb, ax, yb - 12, THEME.P, 1.8, 5); flecha(ax, yb, ax, yb + 12, THEME.P, 1.8, 5); }
-    T(dcha ? ax + (muelle ? 14 : 10) : ax - (muelle ? 14 : 10), yb + 5, tx, Object.assign(otx, { a: dcha ? 'start' : 'end' }));
+    if (comp) {
+        // las dos flechas: la cinta sube y baja; la espira va y viene
+        const s = dcha ? 1 : -1, ax2 = ax + s * 22;
+        flecha(ax, yb, ax, yb - 12, THEME.P, 1.8, 5); flecha(ax, yb, ax, yb + 12, THEME.P, 1.8, 5);
+        flecha(ax2, yb, ax2 + 8, yb, THEME.P, 1.8, 5); flecha(ax2, yb, ax2 - 8, yb, THEME.P, 1.8, 5);
+        T(ax2 + s * 14, yb + 5, tx, Object.assign(otx, { a: dcha ? 'start' : 'end' }));
+    } else {
+        if (muelle) { flecha(ax, yb, ax + 8, yb, THEME.P, 1.8, 5); flecha(ax, yb, ax - 8, yb, THEME.P, 1.8, 5); }
+        else { flecha(ax, yb, ax, yb - 12, THEME.P, 1.8, 5); flecha(ax, yb, ax, yb + 12, THEME.P, 1.8, 5); }
+        T(dcha ? ax + (muelle ? 14 : 10) : ax - (muelle ? 14 : 10), yb + 5, tx, Object.assign(otx, { a: dcha ? 'start' : 'end' }));
+    }
     forma(`M${px} ${y + 172}H${px + w}`, { s: THEME.linea, sw: 1.2, op: 0.7 });
     // energía: barra proporcional a E (al doble de amplitud, el cuádruple de barra)
     T(px, y + 200, i18n.t('Energía que transporta la onda'), ol);
@@ -633,8 +652,8 @@ function escribirFrase() {
     const pulso = wave.kind === 'pulso', muelle = S.modo === 'longitudinal', comp = S.modo === 'comparar';
     let l1, l2;
     if (pulso) {
-        l1 = i18n.t(muelle ? 'Pulsa «Emitir pulso» y sigue el pulso y la espira P.' : 'Pulsa «Emitir pulso» y sigue el pulso y la cinta P.');
-        l2 = i18n.t(muelle ? 'Un pulso es una sola compresión y un solo enrarecimiento que avanzan por el muelle.' : 'Un pulso es una sola cresta y un solo valle que avanzan por la cuerda.');
+        l1 = i18n.t(muelle ? 'Pulsa «Emitir pulso» y sigue el pulso y la espira P.' : comp ? 'Pulsa «Emitir pulso» y sigue la cinta P y la espira P.' : 'Pulsa «Emitir pulso» y sigue el pulso y la cinta P.');
+        l2 = i18n.t(muelle ? 'Un pulso es una sola compresión y un solo enrarecimiento que avanzan por el muelle.' : comp ? 'Cresta y valle en la cuerda; compresión y enrarecimiento en el muelle.' : 'Un pulso es una sola cresta y un solo valle que avanzan por la cuerda.');
     } else if (muelle) l1 = i18n.t('Longitudinal: las espiras vibran en la misma dirección en que avanza la onda.');
     else if (comp) l1 = i18n.t('El mismo foco y el mismo medio: arriba la cuerda y abajo el muelle.');
     else l1 = i18n.t('Cambia la amplitud y la frecuencia en el foco, y la velocidad en el medio.');
