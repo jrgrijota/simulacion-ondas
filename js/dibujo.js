@@ -315,26 +315,43 @@ function propagacion(x, y, col, fs = 15, largo = 150) {
 }
 
 // ═════════ PAPEL (gráficas de Bachillerato) ═════════
-function papel(x, y, w, h, titulo) {
+function papel(x, y, w, h, titulo, grande, reservado = 0) {
     if (THEME.fun) forma(R(x + 4, y + 5, w, h, 18), { f: INK, op: 0.55 });
     forma(R(x, y, w, h, 18), { f: THEME.paper, s: THEME.fun ? INK : THEME.paperLine, sw: THEME.fun ? 2.5 : 1.5 });
-    T(x + 18, y + 24, titulo, { fs: caber(titulo, w - 90, { fs: 14, w: 700 }), w: 700, c: THEME.paperInk });
+    const fs = grande ? 18 : 14;
+    T(x + (grande ? 22 : 18), y + (grande ? 32 : 24), titulo, { fs: caber(titulo, w - (grande ? 44 : 90) - reservado, { fs, w: 700 }), w: 700, c: THEME.paperInk });
 }
-// o = { tit, x0, x1, dx, xl, yl, series: [{a, b, fn, c}], puntos, cota: [a, b, txt, col], ley, despues }
-function grafica(x, y, w, h, o) {
-    const L = x + 52, Rr = x + w - 18, Tp = y + 40, B = y + h - 26;
+// Etiqueta sobre el papel: fondo del papel, borde y texto del color de la serie. lin: una o dos líneas.
+function etiquetaPapel(x, y, lin, col, fs) {
+    const w = Math.max(...lin.map(l => anchoT(l, { fs, w: 700, sys: true }))) + 18, h = lin.length * (fs + 3) + 7;
+    forma(R(x - w / 2, y - h / 2, w, h, Math.min(h / 2, 15)), { f: THEME.paper, s: col, sw: 2 });
+    lin.forEach((l, i) => T(x, y - h / 2 + 3.5 + (i + 1) * (fs + 3) - 4.5, l, { fs, w: 700, a: 'middle', c: col, sys: true }));
+}
+// o = { tit, x0, x1, dx, xl, yl, series: [{a, b, fn, c}], puntos, cota: [a, b, txt, col], ley, despues, lectura: [{x, y, c, a, b}] }
+// gr = { grande, hueco }: ampliada (textos mayores, cuadrícula a medio paso y lectura de valores); hueco: sitio del botón ⤢
+function grafica(x, y, w, h, o, gr = {}) {
+    const G = !!gr.grande, hueco = gr.hueco || 0;
+    const L = x + (G ? 66 : 52), Rr = x + w - (G ? 24 : 18), Tp = y + (G ? 58 : 40), B = y + h - (G ? 34 : 26);
     const X = (v) => L + (v - o.x0) / (o.x1 - o.x0) * (Rr - L), Y = (v) => (Tp + B) / 2 - v / 0.3 * (B - Tp) / 2;
-    papel(x, y, w, h, o.tit);
-    let rej = '';
+    const fsXl = G ? 14 : 12.5;
+    papel(x, y, w, h, o.tit, G, hueco + (o.xl ? anchoT(o.xl, { fs: fsXl, w: 600, sys: true }) + 12 : 0) + (o.resTit || 0));
     const v0 = Math.ceil(o.x0 / o.dx - 1e-9) * o.dx;
+    if (G) {   // ampliada: cuadrícula más fina, a medio paso
+        let fina = '';
+        for (let v = v0 - o.dx / 2; v <= o.x1 + 1e-9; v += o.dx) if (v >= o.x0 - 1e-9) fina += `M${X(v)} ${Tp}V${B}`;
+        [-0.225, -0.075, 0.075, 0.225].forEach(v => { fina += `M${L} ${Y(v)}H${Rr}`; });
+        forma(fina, { s: THEME.paperGrid, sw: 1, op: 0.55 });
+    }
+    let rej = '';
     for (let v = v0; v <= o.x1 + 1e-9; v += o.dx) rej += `M${X(v)} ${Tp}V${B}`;
     [-0.3, -0.15, 0.15, 0.3].forEach(v => { rej += `M${L} ${Y(v)}H${Rr}`; });
     forma(rej, { s: THEME.paperGrid, sw: 1 });
     forma(`M${L} ${Y(0)}H${Rr}`, { s: THEME.ejePapel || '#6f8aa1', sw: 1.6 });
-    for (let v = v0; v <= o.x1 + 1e-9; v += o.dx) T(X(v), B + 15, String(Math.round(v)), { fs: 11.5, a: 'middle', c: THEME.paperInk, sys: true });
-    [-0.3, -0.15, 0, 0.15, 0.3].forEach(v => T(L - 6, Y(v) + 4, fx(v, 2).replace('-', '−'), { fs: 11, a: 'end', c: THEME.paperInk, sys: true }));
-    if (o.xl) T(Rr, y + 24, o.xl, { fs: 12.5, w: 600, a: 'end', c: THEME.paperInk, sys: true });
-    T(L + 4, Tp - 6, o.yl, { fs: 12, w: 600, c: THEME.paperInk, sys: true });
+    const fsE = G ? 14 : 11.5;
+    for (let v = v0; v <= o.x1 + 1e-9; v += o.dx) T(X(v), B + (G ? 21 : 15), String(Math.round(v)), { fs: fsE, a: 'middle', c: THEME.paperInk, sys: true });
+    [-0.3, -0.15, 0, 0.15, 0.3].forEach(v => T(L - 7, Y(v) + (G ? 5 : 4), fx(v, 2).replace('-', '−'), { fs: G ? 14 : 11, a: 'end', c: THEME.paperInk, sys: true }));
+    if (o.xl) T(Rr - hueco, y + (G ? 32 : 24), o.xl, { fs: fsXl, w: 600, a: 'end', c: THEME.paperInk, sys: true });
+    T(L + 4, Tp - (G ? 9 : 6), o.yl, { fs: G ? 14 : 12, w: 600, c: THEME.paperInk, sys: true });
     recortar(R(L - 2, Tp - 4, Rr - L + 4, B - Tp + 8, 0), () => {
         o.series.forEach(se => {
             if (se.b <= se.a) return;
@@ -342,20 +359,37 @@ function grafica(x, y, w, h, o) {
             const paso = (o.x1 - o.x0) / 300;
             for (let v = se.a; v <= se.b + 1e-9; v += paso) d += (d ? 'L' : 'M') + X(v).toFixed(1) + ' ' + Y(se.fn(v)).toFixed(1);
             const p = new Path2D(d);
-            forma(p, { s: INK, sw: 5.5, lj: 'round', lc: 'round', op: 0.35 });
-            forma(p, { s: se.c, sw: 3.4, lj: 'round', lc: 'round' });
+            forma(p, { s: INK, sw: G ? 7 : 5.5, lj: 'round', lc: 'round', op: 0.35 });
+            forma(p, { s: se.c, sw: G ? 4.4 : 3.4, lj: 'round', lc: 'round' });
         });
     });
     if (o.cota) {
         const [a, b, l, c] = o.cota, yy = Tp + 2, xa = X(a), xb = X(b);
         forma(`M${xa} ${yy - 6}V${yy + 6}M${xb} ${yy - 6}V${yy + 6}`, { s: c, sw: 2 });
         if (xb - xa > 34) { flecha((xa + xb) / 2 - 12, yy, xa + 1, yy, c, 2, 7); flecha((xa + xb) / 2 + 12, yy, xb - 1, yy, c, 2, 7); }
-        T((xa + xb) / 2, yy + 5, l, { fs: 14, w: 700, a: 'middle', c });
+        T((xa + xb) / 2, yy + 5, l, { fs: G ? 16 : 14, w: 700, a: 'middle', c });
     }
     (o.puntos || []).forEach(p => {
-        forma(E(X(p.x), Y(p.y), 6.5, 6.5), { f: p.c, s: INK, sw: 2 });
-        const arriba = Y(p.y) - 11 > Tp + 2;
-        T(X(p.x) + (arriba ? 0 : 0), arriba ? Y(p.y) - 11 : Y(p.y) + 21, p.n, { fs: 13, w: 700, a: 'middle', c: THEME.paperInk });
+        forma(E(X(p.x), Y(p.y), G ? 8.5 : 6.5, G ? 8.5 : 6.5), { f: p.c, s: INK, sw: 2 });
+        const arriba = Y(p.y) - (G ? 14 : 11) > Tp + 2;
+        T(X(p.x), arriba ? Y(p.y) - (G ? 14 : 11) : Y(p.y) + (G ? 24 : 21), p.n, { fs: G ? 16 : 13, w: 700, a: 'middle', c: THEME.paperInk });
     });
-    if (o.despues) o.despues(X, Y, L, Rr, Tp, B);
+    if (o.despues) o.despues(X, Y, L, Rr, Tp, B, y, G, hueco);
+    if (G && o.lectura) lecturaGrafica(o.lectura, X, Y, L, Rr, Tp, B);
+}
+// Gráfica ampliada: el valor exacto de cada serie, en píldoras junto a su punto, sin que se monten
+function lecturaGrafica(lect, X, Y, L, Rr, Tp, B) {
+    const fs = 14, ancho = (l) => Math.max(...l.map(t => anchoT(t, { fs, w: 700, sys: true }))) + 18;
+    const marcas = lect.map(r => {
+        let lin = [r.a + ': ' + r.b];
+        if (ancho(lin) > (Rr - L) * 0.6) lin = [r.a, r.b];
+        const w = ancho(lin), h = lin.length * (fs + 3) + 7, px = X(r.x), py = Y(r.y);
+        const der = px + 14 + w <= Rr;
+        return { lin, w, h, x: Math.max(L + w / 2, Math.min(Rr - w / 2, der ? px + 14 + w / 2 : px - 14 - w / 2)), y: py, c: r.c };
+    });
+    marcas.sort((a, b) => a.y - b.y);
+    marcas.forEach(m => { m.y = Math.max(Tp + 30 + m.h / 2, Math.min(B - 6 - m.h / 2, m.y)); });
+    for (let i = 1; i < marcas.length; i++) { const min = marcas[i - 1].y + (marcas[i - 1].h + marcas[i].h) / 2 + 4; if (marcas[i].y < min) marcas[i].y = min; }
+    for (let i = marcas.length - 2; i >= 0; i--) { const max = marcas[i + 1].y - (marcas[i + 1].h + marcas[i].h) / 2 - 4; if (marcas[i].y > max) marcas[i].y = max; }
+    marcas.forEach(m => etiquetaPapel(m.x, m.y, m.lin, m.c, fs));
 }

@@ -29,6 +29,7 @@ const S = {
     tFinal: -1e9, llegoFin: false, // la onda continua llega al final de la regla
     baseE: { A: 0.2, f: 1 },       // para el reto «cuadruplica la energía sin tocar f»
     tag: '', tagT0: 0,
+    zoom: null,                    // gráfica ampliada: 'g1' | 'g2' | null
     focoP: false,                  // el teclado está sobre el punto P
     arrastre: null,
 };
@@ -58,6 +59,7 @@ function calcularEscena() {
     const antesH = CV_H;
     LAY = movil ? retMovil() : retEscritorio();
     CV_W = LAY.W; CV_H = LAY.H;
+    if (cambia) S.zoom = null;
     colocarMandos();
     return cambia || antesH !== CV_H;
 }
@@ -112,6 +114,7 @@ function colocarMandos() {
         if (t != null) n.style.top = `calc(var(--u) * ${t})`;
     });
     $('lim-v').hidden = S.bach || LAY.movil;
+    colocarZoom();
 }
 
 // ═════════ ESTADO DEL PANEL ═════════
@@ -519,10 +522,12 @@ function dibujarEnergia() {
     T(px, y + 278, pie, Object.assign(op, { fs: caber(pie, w, op) }));
 }
 
-function dibujarGraficas() {
-    const C3 = LAY.col3, m = LAY.movil, x = C3.x, w = C3.w, gh = m ? 150 : 138, gap = m ? 12 : 16;
+// Las dos gráficas (Bachillerato): datos de cada una, para dibujarlas pequeñas o ampliadas
+function especGraficas() {
     const muelle = ES_MUELLE(), comp = S.modo === 'comparar';
     const yl = comp ? 'y, ξ (m)' : muelle ? 'ξ (m)' : 'y (m)';
+    const sym = comp ? 'y, ξ' : muelle ? 'ξ' : 'y';
+    const menos = (n) => fx(n, 2).replace('-', '−');
     const nombre = comp ? i18n.t('Posición: foto en t = {t} s', { t: fx(wave.t, 1) })
         : i18n.t(muelle ? 'Desplazamiento – posición (foto en t = {t} s)' : 'Elongación – posición (foto en t = {t} s)', { t: fx(wave.t, 1) });
     const ox = (x0) => wave.y(x0), ok = xQ() <= L_MEDIO + 1e-9;
@@ -530,9 +535,10 @@ function dibujarGraficas() {
     if (wave.kind === 'continua') { const ex = extremos(ox, finVisible(), 0.01); if (ex.max.length >= 2) cotaL = [ex.max[0], ex.max[1], 'λ', THEME.paperLiquid || '#0a6b4c']; }
     const puntos = [{ x: S.xP, y: ox(S.xP), c: TAG.P, n: 'P' }];
     if (ok) puntos.push({ x: xQ(), y: ox(xQ()), c: TAG.Q, n: 'Q' });
-    grafica(x, C3.y, w, gh, { tit: nombre, x0: 0, x1: 4, dx: 1, xl: 'x (m)', yl, series: [{ a: 0, b: 4, fn: ox, c: '#1f7fb8' }], puntos, cota: cotaL });
+    const lectura1 = puntos.map(p => ({ x: p.x, y: p.y, c: p.c, a: `${p.n} (x = ${fx(p.x, 2)} m)`, b: `${sym} = ${menos(p.y)} m` }));
+    const g1 = { tit: nombre, x0: 0, x1: 4, dx: 1, xl: 'x (m)', yl, series: [{ a: 0, b: 4, fn: ox, c: '#1f7fb8' }], puntos, cota: cotaL, lectura: lectura1 };
     // frente al tiempo: P y Q
-    const t1 = Math.max(8, wave.t), t0 = t1 - 8, yG = C3.y + gh + gap;
+    const t1 = Math.max(8, wave.t), t0 = t1 - 8;
     const colP = '#e23b4f', colQ = '#7b4fd6';
     let cotaT = null;
     if (wave.kind === 'continua') {
@@ -541,31 +547,93 @@ function dibujarGraficas() {
         for (let tt = wave.t - 2 * h; tt >= t0; tt -= h) { const c = fnP(tt); if (b > a && b >= c && b > 0.01) maxi.push(tt + h); a = b; b = c; if (maxi.length >= 2) break; }
         if (maxi.length >= 2) cotaT = [maxi[1], maxi[0], 'T', '#0f7a46'];
     }
-    grafica(x, yG, w, gh, {
+    const tq = `Q (Δx = ${fx(S.dx, 2)} m)`;
+    const lectura2 = [{ x: wave.t, y: wave.yAt(S.xP, wave.t), c: colP, a: `P (t = ${fx(wave.t, 1)} s)`, b: `${sym} = ${menos(wave.yAt(S.xP, wave.t))} m` }];
+    if (ok) lectura2.push({ x: wave.t, y: wave.yAt(xQ(), wave.t), c: colQ, a: `Q (t = ${fx(wave.t, 1)} s)`, b: `${sym} = ${menos(wave.yAt(xQ(), wave.t))} m` });
+    const g2 = {
         tit: i18n.t(comp ? 'Frente al tiempo' : muelle ? 'Desplazamiento – tiempo' : 'Elongación – tiempo'), x0: t0, x1: t1, dx: 1, xl: '', yl,
         series: [{ a: t0, b: wave.t, fn: (tt) => wave.yAt(S.xP, tt), c: colP }, { a: t0, b: wave.t, fn: (tt) => wave.yAt(xQ(), tt), c: colQ }],
-        cota: cotaT,
-        despues: (X, Y, L, Rr, Tp, B) => {
+        cota: cotaT, lectura: lectura2,
+        despues: (X, Y, L, Rr, Tp, B, yG, G, hueco) => {
             // leyenda en la fila del título
-            const ol = { fs: 12, w: 700, sys: true };
-            const tq = `Q (Δx = ${fx(S.dx, 2)} m)`, wq = anchoT(tq, ol);
-            let lx = Rr - wq;
-            T(lx, yG + 24, tq, Object.assign({}, ol, { c: colQ })); forma(`M${lx - 20} ${yG + 20}h14`, { s: colQ, sw: 3.4, lc: 'round' });
+            const ol = { fs: G ? 14 : 12, w: 700, sys: true }, yt = yG + (G ? 32 : 24);
+            const wq = anchoT(tq, ol);
+            let lx = Rr - hueco - wq;
+            T(lx, yt, tq, Object.assign({}, ol, { c: colQ })); forma(`M${lx - 20} ${yt - 4}h14`, { s: colQ, sw: 3.4, lc: 'round' });
             lx -= 20 + 14 + anchoT('P', ol);
-            T(lx, yG + 24, 'P', Object.assign({}, ol, { c: colP })); forma(`M${lx - 20} ${yG + 20}h14`, { s: colP, sw: 3.4, lc: 'round' });
-            T(L - 8, B + 15, 't (s)', { fs: 11.5, w: 600, a: 'end', c: THEME.paperInk, sys: true });
+            T(lx, yt, 'P', Object.assign({}, ol, { c: colP })); forma(`M${lx - 20} ${yt - 4}h14`, { s: colP, sw: 3.4, lc: 'round' });
+            T(L - 8, B + (G ? 21 : 15), 't (s)', { fs: G ? 14 : 11.5, w: 600, a: 'end', c: THEME.paperInk, sys: true });
             // «P ahora»: lo que hace P en este instante, junto al final de su curva
             const yP = wave.y(S.xP), vP = wave.vy(S.xP), cx = X(wave.t), cyy = Y(yP);
-            forma(E(cx, cyy, 5, 5), { f: colP, s: INK, sw: 1.8 });
+            forma(E(cx, cyy, G ? 7 : 5, G ? 7 : 5), { f: colP, s: INK, sw: 1.8 });
             const l1 = `${muelle ? 'ξ' : 'y'} = ${fxs(yP, 2)} m`, l2 = `v = ${fxs(vP, 2)} m/s (${i18n.t('máx.')} A · ω = ${fx(wave.A * wave.omega, 2)})`;
-            const oi = { fs: 11, w: 600, sys: true, c: THEME.paperInk };
+            const oi = { fs: G ? 14 : 11, w: 600, sys: true, c: THEME.paperInk };
             const iw = Math.max(anchoT(l1, oi), anchoT(l2, oi)) + 14;
+            if (G) {   // ampliada: la lectura va en las píldoras; aquí queda la velocidad, abajo a la izquierda
+                const ih = 24;
+                forma(R(L + 10, B - ih - 8, anchoT(l2, oi) + 14, ih, 7), { f: THEME.paper, fo: 0.95, s: colP, sw: 1.5 });
+                T(L + 17, B - 8 - ih / 2 + 5, l2, oi);
+                return;
+            }
             let ix = cx + 10; if (ix + iw > Rr) ix = cx - 10 - iw;
             const iy = cyy < (Tp + B) / 2 ? Math.min(cyy + 8, B - 34) : Math.max(cyy - 40, Tp - 2);
             forma(R(ix, iy, iw, 32, 7), { f: THEME.paper, fo: 0.95, s: colP, sw: 1.5 });
             T(ix + 7, iy + 13, l1, oi); T(ix + 7, iy + 27, l2, oi);
         },
+    };
+    g2.resTit = anchoT(tq, { fs: 14, w: 700, sys: true }) + anchoT('P', { fs: 14, w: 700, sys: true }) + 62;
+    return { g1, g2, tit: { g1: g1.tit, g2: g2.tit } };
+}
+function geomGraficas() {
+    const C3 = LAY.col3, m = LAY.movil, gh = m ? 150 : 138, gap = m ? 12 : 16;
+    return { x: C3.x, w: C3.w, y1: C3.y, y2: C3.y + gh + gap, gh, gap };
+}
+function dibujarGraficas() {
+    const g = geomGraficas(), m = LAY.movil, E = especGraficas(), hueco = 34;
+    if (m && S.zoom) {   // móvil: la ampliada ocupa el sitio de las dos
+        grafica(g.x, g.y1, g.w, g.gh * 2 + g.gap, E[S.zoom], { grande: true, hueco });
+        return;
+    }
+    grafica(g.x, g.y1, g.w, g.gh, E.g1, { hueco });
+    grafica(g.x, g.y2, g.w, g.gh, E.g2, { hueco });
+    if (S.zoom) {        // escritorio: la ampliada, sobre la escena (los mandos y el panel siguen a mano)
+        const Z = zonaZoom(), e = LAY.esc;
+        forma(R(0, 0, e.w, e.h, 24), { f: THEME.panelBg, s: THEME.cardEdge, sw: 1.5 });
+        grafica(Z.x, Z.y, Z.w, Z.h, E[S.zoom], { grande: true, hueco: 44 });
+    }
+}
+// Dónde va la gráfica ampliada y dónde los botones ⤢
+function zonaZoom() {
+    if (LAY.movil) { const g = geomGraficas(); return { x: g.x, y: g.y1, w: g.w, h: g.gh * 2 + g.gap }; }
+    return { x: 18, y: 18, w: LAY.esc.w - 36, h: LAY.esc.h - 36 };
+}
+function colocarZoom() {
+    if (!LAY) return;
+    const g = geomGraficas(), m = LAY.movil, sin = !S.bach;
+    if (sin) S.zoom = null;
+    const pos = { g1: { x: g.x + g.w - 34, y: g.y1 + 6 }, g2: { x: g.x + g.w - 34, y: g.y2 + 6 } };
+    ['g1', 'g2'].forEach(k => {
+        const b = $('zoom-' + k); if (!b) return;
+        const p = m && S.zoom === k ? pos.g1 : pos[k];
+        colocarSobreLienzo(b, { x: p.x, y: p.y, w: 28 }, CV_W, CV_H);
+        b.hidden = sin || (m && !!S.zoom && S.zoom !== k);
+        b.setAttribute('aria-pressed', String(S.zoom === k));
+        b.textContent = S.zoom === k && m ? '✕' : '⤢';
+        b.setAttribute('aria-label', S.zoom === k && m ? 'Volver a la escena' : 'Ampliar la gráfica de ' + (k === 'g1' ? 'posición' : 'tiempo'));
+        b.title = S.zoom === k && m ? 'Volver a la escena (Esc)' : 'Ampliar';
     });
+    const c = $('zoom-cerrar');
+    if (c) {
+        const Z = zonaZoom();
+        colocarSobreLienzo(c, { x: Z.x + Z.w - 40, y: Z.y + 8, w: 32 }, CV_W, CV_H);
+        c.hidden = m || !S.zoom;
+    }
+}
+function ampliar(k) {
+    S.zoom = S.zoom === k ? null : k;
+    colocarZoom();
+    const nom = especGraficas().tit[k];
+    anunciar({ tag: 'zoom-' + S.zoom + '-' + Date.now(), txt: S.zoom ? i18n.t('{g}, ampliada. Esc para volver.', { g: nom }) : i18n.t('Gráfica de nuevo en su sitio.') });
 }
 
 // ═════════ BUCLE ═════════
@@ -676,7 +744,7 @@ function reiniciar() {
 }
 function cambiarModo(m) {
     if (m === S.modo) return;
-    S.modo = m;
+    S.modo = m; S.zoom = null;
     actualizarUI();
     rehacerComposicion();
     colocarSello();
@@ -686,7 +754,7 @@ function cambiarModo(m) {
 }
 function cambiarNivel(bach) {
     if (bach === S.bach) return;
-    S.bach = bach;
+    S.bach = bach; S.zoom = null;
     actualizarUI();
     rehacerComposicion();
     colocarSello();
@@ -751,7 +819,7 @@ function iniciarEventos(cv) {
     cv.style.touchAction = 'pan-y';
     cv.addEventListener('pointerdown', (e) => {
         const p = coordsLienzo(e), l = carrilEn(p);
-        if (!l) return;
+        if (!l || (S.zoom && !LAY.movil)) return;   // con una gráfica ampliada sobre la escena no se arrastra
         const xm = (p.x - l.X0) / l.PX;
         const que = S.bach && Math.abs(xm - xQ()) < Math.abs(xm - S.xP) && Math.abs(xm - xQ()) * l.PX < 24 ? 'Q' : 'P';
         S.arrastre = { l, que };
@@ -769,6 +837,10 @@ function iniciarEventos(cv) {
     });
     const soltar = () => { S.arrastre = null; };
     cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
+    // Gráficas ampliables
+    ['g1', 'g2'].forEach(k => $('zoom-' + k).addEventListener('click', () => ampliar(k)));
+    $('zoom-cerrar').addEventListener('click', () => { if (S.zoom) ampliar(S.zoom); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.zoom && !document.querySelector('.panel-flotante:not([hidden]), .panel-retos:not([hidden])')) ampliar(S.zoom); });
     // Paneles, pantalla completa, tema recordado
     iniciarPopover('btn-ayuda', 'panel-ayuda');
     $('check-pantalla').addEventListener('change', (e) => {

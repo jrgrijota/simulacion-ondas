@@ -154,6 +154,10 @@
                 <!-- Teclado: mover el punto P con las flechas (con el ratón se arrastra la cinta) -->
                 <label class="sr-only" for="sl-p">Posición del punto P</label>
                 <input type="range" id="sl-p" class="sr-only" min="0" max="4" value="0.5" step="0.1">
+                <!-- Ampliar cada gráfica (Bachillerato) sobre la escena; ✕ para volver (también Esc) -->
+                <button type="button" id="zoom-g1" class="boton-zoom" aria-pressed="false" aria-label="Ampliar la gráfica de posición" title="Ampliar" hidden>⤢</button>
+                <button type="button" id="zoom-g2" class="boton-zoom" aria-pressed="false" aria-label="Ampliar la gráfica de tiempo" title="Ampliar" hidden>⤢</button>
+                <button type="button" id="zoom-cerrar" class="boton-zoom boton-zoom-cerrar" aria-label="Volver a la escena" title="Volver a la escena (Esc)" hidden>✕</button>
             </div>
             <div id="anuncio" class="sr-only" aria-live="polite"></div>
         </main>
