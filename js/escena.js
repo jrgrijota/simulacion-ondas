@@ -129,7 +129,6 @@ function clasifFase() {
 }
 function estadoPanel() {
     const muelle = ES_MUELLE(), ahora = millis(), lam = wave.lambda;
-    const cinta = i18n.t(muelle ? 'la espira P' : 'la cinta P');
     // 1. Un mando recién tocado
     const c = S.cambio, reciente = ahora - c.t0 < 3500;
     if (reciente && c.tipo === 'v') return { tag: i18n.t(muelle ? 'OTRO MUELLE' : 'OTRA CUERDA'), col: TAG.v,
@@ -144,17 +143,18 @@ function estadoPanel() {
     // 2. Bachillerato: cómo vibran P y Q
     if (S.bach) {
         const f = clasifFase(), d = fx(S.dx / wave.v, 2);
-        const verbo = muelle ? ['avanza', 'retrocede', 'avanzan y retroceden'] : ['sube', 'baja', 'suben y bajan'];
         if (f.c === 'mismo') return { tag: i18n.t('P Y Q, EL MISMO PUNTO'), col: TAG.Q, txt: i18n.t('Q está encima de P. Separa Q con el mando Δx o con los botones λ / 4, λ / 2 y λ.') };
         if (f.c === 'fuera') return { tag: i18n.t('Q, FUERA DE LA REGLA'), col: TAG.Q, txt: i18n.t('Q queda más allá de los 4 m dibujados. Acerca P al vibrador o reduce Δx para verla.') };
         const n = Math.round(S.dx / (lam / 2));
+        const tarda = ' ' + i18n.t('La onda tarda {d} s en ir de P a Q.', { d });
         if (f.c === 'oposicion') return { tag: i18n.t('EN OPOSICIÓN DE FASE'), col: TAG.cam,
-            txt: (n === 1 ? i18n.t('Q está media longitud de onda detrás de P: cuando P {a}, Q {b}.', { a: i18n.t(verbo[0]), b: i18n.t(verbo[1]) })
-                          : i18n.t('Q está {n} medias longitudes de onda detrás de P: cuando P {a}, Q {b}.', { n, a: i18n.t(verbo[0]), b: i18n.t(verbo[1]) }))
-                 + ' ' + i18n.t('La onda tarda {d} s en ir de P a Q.', { d }) };
-        if (f.c === 'fase') return { tag: i18n.t('EN FASE'), col: TAG.cam,
-            txt: i18n.t('Q está {n} longitudes de onda detrás de P: P y Q {c} a la vez.', { n: Math.round(S.dx / lam), c: i18n.t(verbo[2]) }).replace(/^Q está 1 longitudes de onda/, i18n.t('Q está una longitud de onda'))
-                 + ' ' + i18n.t('La onda tarda {d} s en ir de P a Q.', { d }) };
+            txt: (n === 1 ? i18n.t(muelle ? 'Q está media longitud de onda detrás de P: cuando P avanza, Q retrocede.' : 'Q está media longitud de onda detrás de P: cuando P sube, Q baja.')
+                          : i18n.t(muelle ? 'Q está {n} medias longitudes de onda detrás de P: cuando P avanza, Q retrocede.' : 'Q está {n} medias longitudes de onda detrás de P: cuando P sube, Q baja.', { n }))
+                 + tarda };
+        if (f.c === 'fase') { const nl = Math.round(S.dx / lam); return { tag: i18n.t('EN FASE'), col: TAG.cam,
+            txt: (nl === 1 ? i18n.t(muelle ? 'Q está una longitud de onda detrás de P: P y Q avanzan y retroceden a la vez.' : 'Q está una longitud de onda detrás de P: P y Q suben y bajan a la vez.')
+                           : i18n.t(muelle ? 'Q está {n} longitudes de onda detrás de P: P y Q avanzan y retroceden a la vez.' : 'Q está {n} longitudes de onda detrás de P: P y Q suben y bajan a la vez.', { n: nl }))
+                 + tarda }; }
         return { tag: i18n.t('Q VA CON RETRASO'), col: TAG.Q, txt: i18n.t('Q repite lo que hace P con un retraso de Δx / v = {d} s. Prueba λ / 4, λ / 2 y λ.', { d }) };
     }
     // 3. Pulso
@@ -177,7 +177,8 @@ function estadoPanel() {
             txt: i18n.t(muelle ? 'Pulsa «Emitir pulso»: el vibrador empuja y tira una sola vez y por el muelle avanza una compresión y un enrarecimiento.'
                                : 'Pulsa «Emitir pulso»: el vibrador sube y baja una sola vez y por la cuerda avanza una cresta y un valle.') };
         return { tag: i18n.t('EL PULSO AVANZA'), col: TAG.v,
-            txt: i18n.t('El pulso avanza hacia la derecha a {v} m/s. Mira {c}: cuando llegue el pulso se moverá, pero no se irá con él.', { v: fx(wave.v, 2), c: cinta }) };
+            txt: i18n.t(muelle ? 'El pulso avanza hacia la derecha a {v} m/s. Mira la espira P: cuando llegue el pulso se moverá, pero no se irá con él.'
+                               : 'El pulso avanza hacia la derecha a {v} m/s. Mira la cinta P: cuando llegue el pulso se moverá, pero no se irá con él.', { v: fx(wave.v, 2) }) };
     }
     // 4. Onda continua
     if (S.modo === 'comparar') return { tag: i18n.t('MISMO FOCO, MISMO MEDIO'), col: TAG.v,
@@ -436,7 +437,7 @@ function datoBach(px, ly, w, m) {
     const on = { fs: m ? 12 : 13, w: 600, c: THEME.rotulo, sys: true };
     on.fs = caber(nota, w, on);
     T(px, ly + (m ? 26 : 30), nota, on);
-    const tr = [[sym + '(x, t) = ', null], [fx(wave.A, 2), THEME.A, 700], [' · sen(', null], [fx(om, 2), THEME.f, 700], [' · t − ', null], [fx(k, 2), THEME.L, 700], [' · x', null]];
+    const tr = [[sym + '(x, t) = ', null], [fx(wave.A, 2), THEME.A, 700], [' · ' + i18n.t('sen') + '(', null], [fx(om, 2), THEME.f, 700], [' · t − ', null], [fx(k, 2), THEME.L, 700], [' · x', null]];
     if (Math.abs(f0) > 0.005) tr.push([(f0 < 0 ? ' − ' : ' + ') + fx(Math.abs(f0), 2), THEME.cam, 700]);
     tr.push([')', null]);
     const oe = { fs: m ? 15.5 : 18, w: 600 };
@@ -619,8 +620,8 @@ function colocarZoom() {
         b.hidden = sin || (m && !!S.zoom && S.zoom !== k);
         b.setAttribute('aria-pressed', String(S.zoom === k));
         b.textContent = S.zoom === k && m ? '✕' : '⤢';
-        b.setAttribute('aria-label', S.zoom === k && m ? 'Volver a la escena' : 'Ampliar la gráfica de ' + (k === 'g1' ? 'posición' : 'tiempo'));
-        b.title = S.zoom === k && m ? 'Volver a la escena (Esc)' : 'Ampliar';
+        b.setAttribute('aria-label', i18n.t(S.zoom === k && m ? 'Volver a la escena' : k === 'g1' ? 'Ampliar la gráfica de posición' : 'Ampliar la gráfica de tiempo'));
+        b.title = i18n.t(S.zoom === k && m ? 'Volver a la escena (Esc)' : 'Ampliar');
     });
     const c = $('zoom-cerrar');
     if (c) {
