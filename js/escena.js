@@ -518,7 +518,7 @@ function dibujarEnergia() {
         T(xx, by + 42, l, { fs: 12, a: 'middle', c: THEME.rotulo, sys: true });
     });
     T(px + w, by + 16, valE, { fs: 17, w: 700, a: 'end', c: THEME.E });
-    const pie = i18n.t('Barra proporcional a E. E₀: A = 0,20 m y f = 1,00 Hz, en el mismo medio.'), op = { fs: 12, c: THEME.rotulo, sys: true };
+    const pie = i18n.t('E₀: A = 0,20 m y f = 1,00 Hz, mismo medio'), op = { fs: 12, c: THEME.rotulo, sys: true };
     T(px, y + 278, pie, Object.assign(op, { fs: caber(pie, w, op) }));
 }
 
