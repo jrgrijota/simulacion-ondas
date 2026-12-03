@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ondas — Simulación interactiva</title>
     <!-- Página pública de esta simulación: simulaciencia.es. Esta dirección (github.io) es la que carga la web dentro de un iframe; la canónica evita que los buscadores la indexen como página aparte. -->
-    <meta name="description" content="Cuerda y muelle: distingue ondas transversales y longitudinales, mide amplitud, longitud de onda y período, y comprueba que transporta energía, no materia.">
+    <meta name="description" content="Una cuerda con una cinta atada y un muelle de acero: distingue ondas transversales y longitudinales, mide amplitud, longitud de onda y período con la regla y el cronómetro, y comprueba que la onda transporta energía, no materia.">
     <link rel="canonical" id="canonical" href="https://simulaciencia.es/simulaciones/ondas/">
     <script>(function(){var d={"en":"en/simulations/","ca":"ca/simulacions/","eu":"eu/simulazioak/","gl":"gl/simulacions/"}[new URLSearchParams(location.search).get('lang')];if(d)document.getElementById('canonical').href='https://simulaciencia.es/'+d+'ondas/';})();</script>
     <script src="js/i18n-en.js"></script>
@@ -16,275 +16,42 @@
     <script src="js/vendor/p5.min.js"></script>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/estilo-juego.css">
+    <link rel="stylesheet" href="css/escena-comun.css">
+    <link rel="stylesheet" href="css/escena.css">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <script src="js/estadisticas.js" data-sim="sim-ondas"></script>
-    <script src="js/sello.js" data-contenedor="main.simulation-panel" data-esquina="tl"></script>
+    <!-- Sello simulaciencia.es: en escritorio, js/escena.js lo gira en vertical en el margen izquierdo de la escena; en móvil queda abajo -->
+    <script src="js/sello.js" data-contenedor="main.simulation-panel" data-esquina="bl"></script>
 </head>
-<body class="mode-transversal">
-    <div class="app-container">
+<body class="modo-transversal">
+    <!-- Tema guardado, antes de pintar: Pizarra (oscuro) por defecto; ?tema=simulaciencia|claro|oscuro|contraste manda -->
+    <script>(function(){var t=null;try{t=localStorage.getItem('sim-ondas-tema');}catch(e){}var q={simulaciencia:'marca',marca:'marca',claro:'light',contraste:'contrast',oscuro:'dark'}[new URLSearchParams(location.search).get('tema')];if(q)t=q;var c=document.body.classList;if(t==='marca')c.add('theme-light','theme-marca');else if(t==='light'||t==='contrast')c.add('theme-'+t);})();</script>
 
-        <!-- ── PANEL DE CONTROL ──────────────────────────────────── -->
-        <aside class="control-panel">
-
-            <header>
-                <div class="header-top">
-                    <svg class="header-icon-svg" width="42" height="42" viewBox="0 0 42 42" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <rect x="3" y="5" width="36" height="32" rx="7" fill="#e9f4ff" stroke="#1d1b3a" stroke-width="2.2"/>
-                        <!-- Onda transversal -->
-                        <path d="M7 15 C10 8, 13 8, 16 15 S22 22, 25 15 S31 8, 35 15" stroke="#1d1b3a" stroke-width="4.4" fill="none" stroke-linecap="round"/>
-                        <path d="M7 15 C10 8, 13 8, 16 15 S22 22, 25 15 S31 8, 35 15" stroke="#38bdf8" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-                        <circle cx="25" cy="15" r="2.8" fill="#ff6b6b" stroke="#1d1b3a" stroke-width="1.4"/>
-                        <!-- Onda longitudinal: compresiones y enrarecimientos -->
-                        <g fill="#ff9a3c" stroke="#1d1b3a" stroke-width="1">
-                            <circle cx="8" cy="29" r="1.9"/><circle cx="11" cy="29" r="1.9"/><circle cx="14" cy="29" r="1.9"/>
-                            <circle cx="20" cy="29" r="1.9"/>
-                            <circle cx="26" cy="29" r="1.9"/><circle cx="29" cy="29" r="1.9"/><circle cx="32" cy="29" r="1.9"/>
-                        </g>
-                    </svg>
-                    <h1>Ondas</h1>
-                </div>
-                <p class="subtitle">Transversales y longitudinales</p>
-                <details class="header-details">
-                    <summary>Descripción y reglas rápidas</summary>
-                    <div class="header-details-body">
-                        <p class="section-note" data-i18n="nota-descripcion">
-                            Un foco hace vibrar una cuerda o un muelle y la perturbación avanza por el medio.
-                            Cambia la amplitud, la frecuencia y la velocidad, mide la longitud de onda y el
-                            período y comprueba que la onda transporta energía, pero no materia.
-                        </p>
-                        <div class="quick-rule">
-                            <span class="qr-a" data-i18n="regla-energia">Una onda transporta energía, no materia</span>
-                            <span class="qr-b" data-i18n="regla-v">v = λ / T = λ · f</span>
-                            <span class="qr-c" data-i18n="regla-tipos">Transversal: vibra ⟂ a la propagación · Longitudinal: vibra en la misma dirección</span>
-                        </div>
-                    </div>
-                </details>
-            </header>
-
-            <hr class="divider">
-
-            <!-- SELECTOR DE MODO -->
-            <div class="mode-switch" role="tablist">
-                <button id="mode-transversal" type="button" class="mode-btn active" role="tab" aria-selected="true">
-                    Transversal
-                    <span class="mode-sub">cuerda</span>
-                </button>
-                <button id="mode-longitudinal" type="button" class="mode-btn" role="tab" aria-selected="false">
-                    Longitudinal
-                    <span class="mode-sub">muelle</span>
-                </button>
-                <button id="mode-comparar" type="button" class="mode-btn" role="tab" aria-selected="false">
-                    Comparar
-                    <span class="mode-sub">las dos</span>
-                </button>
+    <!-- ── CABECERA COMÚN ─────────────────────────────────────── -->
+    <header class="barra-sup">
+        <div class="marca-sim">
+            <svg class="header-icon-svg" width="42" height="42" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="1.2" y="1.2" width="37.6" height="37.6" rx="11" fill="#1f5d8c" stroke="#071a2b" stroke-width="2.4"/>
+                <path d="M5 21C10 8 15 8 20 21S30 34 35 21" fill="none" stroke="#071a2b" stroke-width="6" stroke-linecap="round"/>
+                <path d="M5 21C10 8 15 8 20 21S30 34 35 21" fill="none" stroke="#efe2c4" stroke-width="3" stroke-linecap="round"/>
+                <rect x="9.5" y="9.5" width="6" height="8" rx="2" fill="#e83a4c" stroke="#071a2b" stroke-width="1.4"/>
+                <path d="M11 17L9 24M14 17L16 23" stroke="#e83a4c" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+            <h1>Ondas</h1>
+        </div>
+        <div class="carril modos" role="tablist" aria-label="Tipo de onda">
+            <button type="button" class="carril-btn" id="modo-transversal" data-modo="transversal" role="tab" aria-selected="true"><span class="solo-ancho">Transversal · cuerda</span><span class="solo-movil">Transversal</span></button>
+            <button type="button" class="carril-btn" id="modo-longitudinal" data-modo="longitudinal" role="tab" aria-selected="false"><span class="solo-ancho">Longitudinal · muelle</span><span class="solo-movil">Longitudinal</span></button>
+            <button type="button" class="carril-btn" id="modo-comparar" data-modo="comparar" role="tab" aria-selected="false">Comparar</button>
+        </div>
+        <div class="botones-sup">
+            <div class="carril nivel" role="radiogroup" aria-label="Nivel">
+                <button type="button" class="carril-btn" id="nivel-eso" data-nivel="eso" role="radio" aria-checked="true">ESO</button>
+                <button type="button" class="carril-btn" id="nivel-bach" data-nivel="bach" role="radio" aria-checked="false"><span class="solo-ancho">Bachillerato</span><span class="solo-movil">Bach</span></button>
             </div>
-
-            <!-- FOCO -->
-            <section class="control-group">
-                <h2>Foco</h2>
-
-                <div class="input-wrapper">
-                    <label for="wave-kind">Tipo de perturbación</label>
-                    <select id="wave-kind" class="custom-select">
-                        <option value="continua" selected>Onda continua</option>
-                        <option value="pulso">Un pulso cada vez</option>
-                    </select>
-                </div>
-
-                <div class="input-wrapper">
-                    <div class="label-container">
-                        <label for="slider-a">Amplitud (A)</label>
-                        <span id="val-a" class="value-badge">0,20 m</span>
-                    </div>
-                    <input type="range" id="slider-a" min="0.05" max="0.30" value="0.20" step="0.01">
-                    <div class="slider-bounds"><span>0,05 m</span><span>0,30 m</span></div>
-                </div>
-
-                <div class="input-wrapper">
-                    <div class="label-container">
-                        <label for="slider-f">Frecuencia (f)</label>
-                        <span id="val-f" class="value-badge">1,00 Hz</span>
-                    </div>
-                    <input type="range" id="slider-f" min="0.25" max="2" value="1" step="0.05">
-                    <div class="slider-bounds"><span>0,25 Hz</span><span>2,00 Hz</span></div>
-                </div>
-
-                <div class="btn-row only-pulso">
-                    <button id="btn-pulse" type="button" class="ctrl-btn primary btn-wide">〰 Emitir pulso</button>
-                </div>
-                <p class="field-hint" data-i18n="ayuda-foco">La amplitud y la frecuencia las fija el foco: si las cambias, el cambio sale del foco y avanza por el medio.</p>
-            </section>
-
-            <hr class="divider">
-
-            <!-- MEDIO -->
-            <section class="control-group">
-                <h2>Medio</h2>
-                <div class="input-wrapper">
-                    <div class="label-container">
-                        <label for="slider-v">Velocidad de propagación (v)</label>
-                        <span id="val-v" class="value-badge">1,50 m/s</span>
-                    </div>
-                    <input type="range" id="slider-v" min="0.5" max="3" value="1.5" step="0.1">
-                    <div class="slider-bounds"><span>0,5 m/s</span><span>3,0 m/s</span></div>
-                </div>
-                <p class="field-hint" data-i18n="ayuda-medio">La velocidad depende del medio (por ejemplo, de lo tensa que está la cuerda), no del foco.</p>
-            </section>
-
-            <hr class="divider">
-
-            <!-- VISTA -->
-            <section class="control-group">
-                <h2>Vista</h2>
-                <div class="input-wrapper">
-                    <label>Velocidad de la simulación</label>
-                    <div class="seg-control" role="radiogroup" aria-label="Velocidad de la simulación">
-                        <button type="button" class="seg-btn speed-btn active" data-speed="1" role="radio" aria-checked="true">×1</button>
-                        <button type="button" class="seg-btn speed-btn" data-speed="0.5" role="radio" aria-checked="false">×0,5</button>
-                        <button type="button" class="seg-btn speed-btn" data-speed="0.25" role="radio" aria-checked="false">×0,25</button>
-                    </div>
-                </div>
-                <label class="check-row" for="check-rotulos">
-                    <input type="checkbox" id="check-rotulos" checked>
-                    <span>Mostrar λ, A, crestas y valles</span>
-                </label>
-                <p class="field-hint" data-i18n="ayuda-marcar">Pulsa una partícula del medio para marcarla (P) y seguir su movimiento.</p>
-            </section>
-
-            <hr class="divider">
-
-            <!-- NIVEL BACHILLERATO -->
-            <section class="control-group">
-                <h2>Bachillerato</h2>
-                <label class="check-row" for="check-bach">
-                    <input type="checkbox" id="check-bach">
-                    <span>Ver la ecuación, las gráficas y la fase</span>
-                </label>
-
-                <div class="input-wrapper only-bach">
-                    <div class="label-container">
-                        <label for="slider-dx">Distancia de P a Q (Δx)</label>
-                        <span id="val-dx" class="value-badge">0,75 m</span>
-                    </div>
-                    <input type="range" id="slider-dx" min="0" max="3" value="0.75" step="0.05">
-                    <div class="slider-bounds"><span>0 m</span><span>3 m</span></div>
-                </div>
-                <div class="btn-row btn-row-3 only-bach">
-                    <button type="button" class="ctrl-btn dx-btn" data-frac="0.25">Δx = λ/4</button>
-                    <button type="button" class="ctrl-btn dx-btn" data-frac="0.5">Δx = λ/2</button>
-                    <button type="button" class="ctrl-btn dx-btn" data-frac="1">Δx = λ</button>
-                </div>
-            </section>
-
-            <hr class="divider">
-
-            <!-- MEDIDAS (plegable) -->
-            <details class="custom-details" open>
-                <summary>Medidas de la onda</summary>
-                <div class="details-content metrics-content">
-
-                    <div class="metrics-grid">
-                        <div class="card card-data">
-                            <h3><span class="dot c-a"></span>Amplitud</h3>
-                            <div class="metric"><span id="metric-a" class="c-a">0,20</span><small>m</small></div>
-                        </div>
-                        <div class="card card-data">
-                            <h3><span class="dot c-f"></span>Frecuencia</h3>
-                            <div class="metric"><span id="metric-f" class="c-f">1,00</span><small>Hz</small></div>
-                        </div>
-                        <div class="card card-data">
-                            <h3><span class="dot c-t"></span>Período</h3>
-                            <div class="metric"><span id="metric-t" class="c-t">1,00</span><small>s</small></div>
-                        </div>
-                        <div class="card card-data">
-                            <h3><span class="dot c-l"></span>Long. de onda</h3>
-                            <div class="metric"><span id="metric-l" class="c-l">1,50</span><small>m</small></div>
-                        </div>
-                        <div class="card card-data">
-                            <h3><span class="dot c-v"></span>Velocidad</h3>
-                            <div class="metric"><span id="metric-v" class="c-v">1,50</span><small>m/s</small></div>
-                        </div>
-                        <div class="card card-data">
-                            <h3><span class="dot c-e"></span>Energía</h3>
-                            <div class="metric"><span id="metric-e" class="c-e">1,0</span><small>× E₀</small></div>
-                        </div>
-                    </div>
-                    <p id="wave-note" class="table-note">—</p>
-
-                    <div class="card card-estado only-bach">
-                        <p class="table-title">Ecuación y fase</p>
-                        <p id="bach-eq" class="eq-line">—</p>
-                        <table class="data-table">
-                            <tbody id="bach-table"></tbody>
-                        </table>
-                        <p id="phase-note" class="table-note">—</p>
-                    </div>
-                </div>
-            </details>
-
-            <!-- FÓRMULAS -->
-            <details class="custom-details">
-                <summary>Fórmulas esenciales</summary>
-                <div class="details-content">
-                    <div class="card edu-card">
-                        <div class="formula-list">
-                            <div class="formula">
-                                <span class="formula-name">Período:</span>
-                                <span class="formula-eq">T = 1 / f</span>
-                            </div>
-                            <div class="formula">
-                                <span class="formula-name">Velocidad:</span>
-                                <span class="formula-eq">v = λ / T = λ · f</span>
-                            </div>
-                            <div class="formula">
-                                <span class="formula-name">Energía:</span>
-                                <span class="formula-eq" data-i18n="formula-energia">E ∝ A² · f² (al doble de amplitud, el cuádruple de energía)</span>
-                            </div>
-                            <div class="formula">
-                                <span class="formula-name">Unidades:</span>
-                                <span class="formula-eq" data-i18n="formula-unidades">A y λ en metros, T en segundos, f en hercios (Hz = 1/s), v en m/s</span>
-                            </div>
-                            <div class="formula only-bach">
-                                <span class="formula-name">Ecuación:</span>
-                                <span class="formula-eq">y(x, t) = A · sen(ωt − kx)</span>
-                            </div>
-                            <div class="formula only-bach">
-                                <span class="formula-name">Pulsación:</span>
-                                <span class="formula-eq">ω = 2π f = 2π / T</span>
-                            </div>
-                            <div class="formula only-bach">
-                                <span class="formula-name">N.º de onda:</span>
-                                <span class="formula-eq">k = 2π / λ ; v = ω / k</span>
-                            </div>
-                            <div class="formula only-bach">
-                                <span class="formula-name">Vibración:</span>
-                                <span class="formula-eq">v<sub>y</sub> = A ω · cos(ωt − kx)</span>
-                            </div>
-                            <div class="formula only-bach">
-                                <span class="formula-name">Fase:</span>
-                                <span class="formula-eq">Δφ = k · Δx = 2π · Δx / λ</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card edu-card">
-                        <p class="table-title">Ejemplos</p>
-                        <p class="section-note" data-i18n="ejemplos-transversales"><b>Transversales:</b> una cuerda de guitarra, la luz y las demás ondas electromagnéticas, las ondas S de los terremotos.</p>
-                        <p class="section-note" data-i18n="ejemplos-longitudinales"><b>Longitudinales:</b> el sonido, un muelle que se comprime y se estira, las ondas P de los terremotos.</p>
-                    </div>
-                </div>
-            </details>
-
-        </aside>
-
-        <!-- ── PANEL DE SIMULACIÓN ───────────────────────────────── -->
-        <main class="simulation-panel">
-
-            <div class="canvas-toolbar">
-                <button id="btn-pausa" type="button" class="canvas-btn" aria-pressed="false">⏸ Pausar</button>
-                <button id="btn-reiniciar" type="button" class="canvas-btn">↺ Reiniciar</button>
-            </div>
-            <!-- Botón de tema -->
-            <button id="theme-btn" class="theme-btn" title="Cambiar tema" aria-label="Cambiar tema" aria-expanded="false">
+            <button id="btn-ayuda" type="button" class="boton-suelto boton-redondo" aria-expanded="false" aria-controls="panel-ayuda" title="¿Qué es una onda?" aria-label="¿Qué es una onda?">?</button>
+            <button id="btn-retos" type="button" class="boton-suelto boton-retos" aria-expanded="false" aria-controls="panel-retos"><span aria-hidden="true">★</span> <span class="btn-retos-txt">Retos</span></button>
+            <button id="theme-btn" class="theme-btn" title="Ajustes" aria-label="Ajustes" aria-expanded="false">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58
                     c0.18-0.14,0.23-0.41,0.12-0.61l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96
@@ -300,8 +67,25 @@
                 </svg>
             </button>
             <div id="theme-panel" class="theme-panel" aria-hidden="true">
+                <p class="theme-panel-title">Ritmo</p>
+                <div class="carril ritmo" role="radiogroup" aria-label="Ritmo de la simulación">
+                    <button type="button" class="carril-btn" data-ritmo="1" role="radio" aria-checked="true">normal</button>
+                    <button type="button" class="carril-btn" data-ritmo="0.5" role="radio" aria-checked="false">mitad</button>
+                    <button type="button" class="carril-btn" data-ritmo="0.25" role="radio" aria-checked="false">cuarta parte</button>
+                </div>
+                <label class="check-row" for="check-rotulos">
+                    <input type="checkbox" id="check-rotulos" checked>
+                    <span>Mostrar λ, A, crestas y valles</span>
+                </label>
+                <label class="check-row" for="check-pantalla">
+                    <input type="checkbox" id="check-pantalla">
+                    <span>Pantalla completa</span>
+                </label>
                 <p class="theme-panel-title">Tema visual</p>
                 <div class="theme-options">
+                    <button class="theme-opt" data-theme="marca">
+                        <span class="theme-swatch marca-swatch"></span>SimulaCiencia
+                    </button>
                     <button class="theme-opt active" data-theme="dark">
                         <span class="theme-swatch dark-swatch"></span>Oscuro
                     </button>
@@ -313,14 +97,123 @@
                     </button>
                 </div>
             </div>
+        </div>
+    </header>
 
-            <div id="canvas-container"></div>
+    <!-- ── FILA DE CONTEXTO: foco (continua o pulso) · frase guía · pausa y reinicio ── -->
+    <div class="barra-sus">
+        <span class="barra-sus-label">Foco</span>
+        <div class="carril onda" role="radiogroup" aria-label="Lo que hace el foco">
+            <button type="button" class="carril-btn" id="onda-continua" data-onda="continua" role="radio" aria-checked="true"><span class="solo-ancho">Onda continua</span><span class="solo-movil">Continua</span></button>
+            <button type="button" class="carril-btn" id="onda-pulso" data-onda="pulso" role="radio" aria-checked="false">Un pulso</button>
+        </div>
+        <button id="btn-pulso" type="button" class="boton-suelto" disabled aria-label="Emitir pulso"><span aria-hidden="true">〰</span><span class="solo-ancho"> Emitir pulso</span></button>
+        <p id="frase" class="sus-info"></p>
+        <div class="acciones-sim">
+            <button id="btn-pausa" type="button" class="boton-suelto" aria-pressed="false"><span class="ico-pausa" aria-hidden="true">❚❚</span><span class="solo-ancho txt-pausa"> Pausa</span></button>
+            <button id="btn-reiniciar" type="button" class="boton-suelto" aria-label="Reiniciar"><span aria-hidden="true">↺</span><span class="solo-ancho"> Reiniciar</span></button>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <main class="simulation-panel">
+            <div id="escena" class="escena">
+                <div id="canvas-container"></div>
+                <!-- Mandos del foco y del medio, sobre su tarjeta del lienzo -->
+                <div id="mandos" class="mandos-lienzo mandos-ondas">
+                    <p class="grupo solo-eso" id="g-foco"><b>FOCO</b> <span>lo marca el vibrador</span></p>
+                    <div class="fila-sl" id="f-a">
+                        <div class="fila-slider"><label for="sl-a">Amplitud A<span class="solo-bach"> · foco</span></label><span class="valor-slider c-A" id="val-a">0,20 m</span></div>
+                        <input type="range" id="sl-a" min="0.05" max="0.30" value="0.20" step="0.01">
+                    </div>
+                    <div class="fila-sl" id="f-f">
+                        <div class="fila-slider"><label for="sl-f">Frecuencia f<span class="solo-bach"> · foco</span></label><span class="valor-slider c-f" id="val-f">1,00 Hz</span></div>
+                        <input type="range" id="sl-f" min="0.25" max="2" value="1" step="0.05">
+                    </div>
+                    <hr class="sep" id="sep-1">
+                    <p class="grupo solo-eso" id="g-medio"><b>MEDIO</b> <span id="g-medio-txt">depende de la cuerda, no del foco</span></p>
+                    <div class="fila-sl" id="f-v">
+                        <div class="fila-slider"><label for="sl-v">Velocidad v<span class="solo-bach"> · medio</span></label><span class="valor-slider c-v" id="val-v">1,50 m/s</span></div>
+                        <input type="range" id="sl-v" min="0.5" max="3" value="1.5" step="0.1">
+                        <div class="slider-bounds" id="lim-v"><span id="lim-v1">cuerda floja</span><span id="lim-v2">muy tensa</span></div>
+                    </div>
+                    <hr class="sep solo-bach" id="sep-2">
+                    <div class="fila-sl solo-bach" id="f-dx">
+                        <div class="fila-slider"><label for="sl-dx">Distancia de P a Q · Δx</label><span class="valor-slider c-Q" id="val-dx">0,75 m</span></div>
+                        <input type="range" id="sl-dx" min="0" max="3" value="0.75" step="0.05">
+                    </div>
+                    <div class="fila-dx solo-bach" id="f-dxb">
+                        <span>Δx =</span>
+                        <div class="carril" role="group" aria-label="Distancia de P a Q en longitudes de onda">
+                            <button type="button" class="carril-btn dx-btn" data-frac="0.25">λ / 4</button>
+                            <button type="button" class="carril-btn dx-btn" data-frac="0.5">λ / 2</button>
+                            <button type="button" class="carril-btn dx-btn" data-frac="1">λ</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Teclado: mover el punto P con las flechas (con el ratón se arrastra la cinta) -->
+                <label class="sr-only" for="sl-p">Posición del punto P</label>
+                <input type="range" id="sl-p" class="sr-only" min="0" max="4" value="0.5" step="0.1">
+                <!-- Ampliar cada gráfica (Bachillerato) sobre la escena; ✕ para volver (también Esc) -->
+                <button type="button" id="zoom-g1" class="boton-zoom" aria-pressed="false" aria-label="Ampliar la gráfica de posición" title="Ampliar" hidden>⤢</button>
+                <button type="button" id="zoom-g2" class="boton-zoom" aria-pressed="false" aria-label="Ampliar la gráfica de tiempo" title="Ampliar" hidden>⤢</button>
+                <button type="button" id="zoom-cerrar" class="boton-zoom boton-zoom-cerrar" aria-label="Volver a la escena" title="Volver a la escena (Esc)" hidden>✕</button>
+            </div>
             <div id="anuncio" class="sr-only" aria-live="polite"></div>
         </main>
-
     </div>
-    <script src="js/wave.js"></script>
+
+    <!-- ── AYUDA ── -->
+    <div id="panel-ayuda" class="panel-flotante panel-ayuda" hidden>
+        <div class="panel-cab"><h2>¿Qué es una onda?</h2><button type="button" class="boton-cerrar" data-cerrar="panel-ayuda" aria-label="Cerrar">✕</button></div>
+        <p data-i18n="nota-descripcion">Un foco hace vibrar una cuerda o un muelle y la perturbación avanza por el medio. Cambia la amplitud, la frecuencia y la velocidad, mide la longitud de onda y el período y comprueba que la onda transporta energía, pero no materia.</p>
+        <ul class="key-ideas">
+            <li data-i18n="ond-energia"><strong>Energía, sí; materia, no.</strong> La cinta P sube y baja (o la espira P va y viene), pero nunca se va con la onda. Lo que avanza es la energía.</li>
+            <li data-i18n="ond-tipos"><strong>Transversal:</strong> los puntos del medio vibran perpendiculares a la propagación (la cuerda). <strong>Longitudinal:</strong> vibran en la misma dirección (el muelle), con compresiones y enrarecimientos.</li>
+            <li data-i18n="ond-foco"><strong>El foco marca A y f; el medio marca v.</strong> Si el vibrador va más deprisa, la onda no corre más: sus crestas salen más juntas y λ se acorta.</li>
+            <li data-i18n="ond-sonido"><strong>El sonido</strong> es una onda longitudinal: las moléculas del aire hacen lo mismo que las espiras del muelle.</li>
+        </ul>
+        <div class="card">
+            <div class="formula"><span class="formula-name">Período</span><span>T = 1 / f</span></div>
+            <div class="formula"><span class="formula-name">Velocidad</span><span>v = λ / T = λ · f</span></div>
+            <div class="formula"><span class="formula-name">Energía</span><span>E ∝ A² · f²</span></div>
+            <div class="formula solo-bach-ayuda"><span class="formula-name">Ecuación</span><span>y(x, t) = A · sen(ω t − k x + φ₀)</span></div>
+            <div class="formula solo-bach-ayuda"><span class="formula-name">Pulsación</span><span>ω = 2π · f = 2π / T</span></div>
+            <div class="formula solo-bach-ayuda"><span class="formula-name">N.º de onda</span><span>k = 2π / λ ; v = ω / k</span></div>
+            <div class="formula solo-bach-ayuda"><span class="formula-name">Vibración</span><span>v<sub>y</sub> = A · ω · cos(ω t − k x + φ₀)</span></div>
+            <div class="formula solo-bach-ayuda"><span class="formula-name">Fase</span><span>Δφ = k · Δx = 2π · Δx / λ</span></div>
+        </div>
+        <p class="nota" data-i18n="formula-unidades">A y λ en metros, T en segundos, f en hercios (Hz = 1/s), v en m/s</p>
+        <p class="nota" data-i18n="ejemplos-transversales"><b>Transversales:</b> una cuerda de guitarra, la luz y las demás ondas electromagnéticas, las ondas S de los terremotos.</p>
+        <p class="nota" data-i18n="ejemplos-longitudinales"><b>Longitudinales:</b> el sonido, un muelle que se comprime y se estira, las ondas P de los terremotos.</p>
+        <p class="nota" data-i18n="ond-escala">La cuerda se dibuja a escala real: A se mide con la misma regla que λ. En el muelle, los desplazamientos se dibujan más pequeños cuando las espiras se cruzarían, y se avisa debajo.</p>
+    </div>
+
+    <!-- ── RETOS (ocultos por defecto) ──────────────────── -->
+    <aside id="panel-retos" class="panel-retos" hidden aria-labelledby="titulo-retos">
+        <div class="panel-cab"><h2 id="titulo-retos">Retos <small id="retos-modo" class="retos-modo"></small></h2><button type="button" class="boton-cerrar" data-cerrar="panel-retos" aria-label="Cerrar">✕</button></div>
+        <ol id="lista-retos" class="lista-retos"></ol>
+        <p class="nota">Se guardan en este navegador, sin enviar nada a ningún sitio.</p>
+        <div class="retos-botones">
+            <button type="button" id="btn-borrar" class="boton-suelto boton-peligro">↺ Borrar lo conseguido</button>
+        </div>
+        <div id="confirmar-borrar" class="confirmar" hidden>
+            <p>¿Borrar los retos conseguidos en este navegador?</p>
+            <div class="retos-botones">
+                <button type="button" id="btn-borrar-si" class="boton-suelto boton-peligro">Sí, borrar</button>
+                <button type="button" id="btn-borrar-no" class="boton-suelto">Cancelar</button>
+            </div>
+        </div>
+    </aside>
+
+    <script src="js/escena-comun.js"></script>
+    <script src="js/arranque-comun.js"></script>
+    <script src="js/dibujo-comun.js"></script>
     <script src="js/parametros.js"></script>
-    <script src="js/sketch.js"></script>
+    <script src="js/retos-comun.js"></script>
+    <script src="js/retos.js"></script>
+    <script src="js/wave.js"></script>
+    <script src="js/dibujo.js"></script>
+    <script src="js/escena.js"></script>
 </body>
 </html>
