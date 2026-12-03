@@ -30,6 +30,9 @@ const S = {
     baseE: { A: 0.2, f: 1 },       // para el reto «cuadruplica la energía sin tocar f»
     tag: '', tagT0: 0,
     zoom: null,                    // gráfica ampliada: 'g1' | 'g2' | null
+    manuales: new Set(),           // pulsos enviados por el alumnado con el botón (solo esos cumplen el reto «pulso»)
+    vTocada: false,                // el alumnado ha movido v (el reto «rápida» no cuenta lo que llega por la URL)
+    subiendoA: false,              // la amplitud está subiendo (la referencia de energía es la A desde la que empieza a subir)
     movidoQ: false,                // el alumnado ha tocado Q, Δx, f o v (el reto de la oposición de fase no se cumple solo)
     focoP: false,                  // el teclado está sobre el punto P
     arrastre: null,
@@ -714,7 +717,7 @@ function avanzar() {
         if (!S.llegoP && fr >= S.xP && S.xP > 0.05) { S.llegoP = true; S.tLlegaP = millis(); }
         if (!S.llegoFin && fr >= L_MEDIO - 1e-6) {
             S.llegoFin = true; S.tFinal = millis();
-            if (wave.t <= 2 + 1e-6) RETOS_ESCENA.hecho('rapida');
+            if (S.vTocada && wave.t <= 2 + 1e-6) RETOS_ESCENA.hecho('rapida');
         }
     }
     // momento clave: cada pulso que termina de pasar por P
@@ -723,7 +726,7 @@ function avanzar() {
             if (S.celebrados.has(te)) return;
             if (wave.t >= te + S.xP / wave.v + wave.T + 0.02) {
                 S.celebrados.add(te); S.tSello = millis();
-                RETOS_ESCENA.hecho('pulso');
+                if (S.manuales.has(te)) RETOS_ESCENA.hecho('pulso');
             }
         });
     }
@@ -793,7 +796,7 @@ function mostrarValores() {
 }
 function reiniciar() {
     wave.reset();
-    S.celebrados.clear(); S.tSello = -1e9; S.llegoP = false; S.llegoFin = false; S.tLlegaP = S.tFinal = -1e9;
+    S.celebrados.clear(); S.manuales.clear(); S.tSello = -1e9; S.llegoP = false; S.llegoFin = false; S.tLlegaP = S.tFinal = -1e9;
     if (wave.kind === 'pulso') wave.emitPulse();
 }
 function cambiarModo(m) {
@@ -841,22 +844,26 @@ function iniciarEventos(cv) {
     document.querySelectorAll('[data-nivel]').forEach(b => b.addEventListener('click', () => cambiarNivel(b.dataset.nivel === 'bach')));
     document.querySelectorAll('[data-onda]').forEach(b => b.addEventListener('click', () => cambiarOnda(b.dataset.onda)));
     document.querySelectorAll('[data-ritmo]').forEach(b => b.addEventListener('click', () => { S.ritmo = +b.dataset.ritmo; actualizarUI(); }));
-    $('btn-pulso').addEventListener('click', () => { wave.emitPulse(); if (S.pausado) { S.pausado = false; actualizarUI(); } anunciar({ tag: 'pulso-' + wave.pulses, txt: i18n.t('Pulso emitido.') }); });
+    $('btn-pulso').addEventListener('click', () => { wave.emitPulse(); if (wave.pulseStarts.length) S.manuales.add(wave.pulseStarts[wave.pulseStarts.length - 1]); if (S.pausado) { S.pausado = false; actualizarUI(); } anunciar({ tag: 'pulso-' + wave.pulses, txt: i18n.t('Pulso emitido.') }); });
     $('btn-pausa').addEventListener('click', () => { S.pausado = !S.pausado; actualizarUI(); });
     $('btn-reiniciar').addEventListener('click', () => { reiniciar(); actualizarUI(); });
     $('check-rotulos').addEventListener('change', (e) => { S.rotulos = e.target.checked; });
     // Foco: A y f solo cambian la onda que sale después; el cambio avanza por el medio
     $('sl-a').addEventListener('input', (e) => {
         const nv = +e.target.value; S.cambio = { tipo: 'A', t0: millis(), dir: Math.sign(nv - wave.A) || S.cambio.dir };
+        // la referencia de la energía es la A desde la que empieza a subir
+        const sube = nv > wave.A;
+        if (sube && !S.subiendoA) S.baseE = { A: wave.A, f: wave.f };
+        if (nv !== wave.A) S.subiendoA = sube;
         wave.A = nv; wave.marcarCambio(); mostrarValores();
     });
     $('sl-f').addEventListener('input', (e) => {
         const nv = +e.target.value; S.cambio = { tipo: 'f', t0: millis(), dir: Math.sign(nv - wave.f) || S.cambio.dir };
-        wave.f = nv; wave.marcarCambio(); S.baseE = { A: wave.A, f: wave.f }; S.movidoQ = true; mostrarValores();
+        wave.f = nv; wave.marcarCambio(); S.baseE = { A: wave.A, f: wave.f }; S.subiendoA = false; S.movidoQ = true; mostrarValores();
     });
     // Medio: cambiar v es cambiar de cuerda (o de muelle): la onda vuelve a empezar
     $('sl-v').addEventListener('input', (e) => {
-        wave.v = +e.target.value; S.cambio = { tipo: 'v', t0: millis(), dir: 0 }; S.movidoQ = true;
+        wave.v = +e.target.value; S.cambio = { tipo: 'v', t0: millis(), dir: 0 }; S.movidoQ = true; S.vTocada = true;
         reiniciar(); mostrarValores();
     });
     $('sl-dx').addEventListener('input', (e) => { S.dx = +e.target.value; S.movidoQ = true; mostrarValores(); });
@@ -938,7 +945,8 @@ function iniciarEventos(cv) {
         retos:    (v) => { if (si(v)) abrirRetos(); },
     });
     // Lo que llega por la dirección no cuenta como «mando recién tocado»
-    S.cambio = { tipo: null, t0: -1e9, dir: 0 }; S.movidoQ = false;
+    S.cambio = { tipo: null, t0: -1e9, dir: 0 }; S.movidoQ = false; S.vTocada = false; S.subiendoA = false;
+    S.manuales.clear();
     S.baseE = { A: wave.A, f: wave.f };
 }
 
