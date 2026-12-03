@@ -17,8 +17,6 @@ const wave = new Wave();
 const S = {
     modo: 'transversal',           // transversal | longitudinal | comparar
     bach: false,
-    pausado: false,
-    ritmo: 1,                      // 1 · 0,5 · 0,25 (en ⚙)
     rotulos: true,                 // λ, A, crestas y valles (en ⚙)
     xP: 0.5,                       // posición del punto P (m)
     dx: 0.75,                      // distancia de P a Q (m), Bachillerato
@@ -212,7 +210,7 @@ function extremos(fn, xEnd, minAbs) {
     return { max: out.max.map(e => e.x), min: out.min.map(e => e.x) };
 }
 const finVisible = () => { const fr = wave.frontX(); return fr == null ? L_MEDIO : fr; };
-const datosVib = () => ({ f: fx(wave.f, 2) + ' Hz', T: 'T = ' + fx(wave.T, 2) + ' s', aFr: (wave.A - A_MIN) / (A_MAX - A_MIN), parado: S.pausado });
+const datosVib = () => ({ f: fx(wave.f, 2) + ' Hz', T: 'T = ' + fx(wave.T, 2) + ' s', aFr: (wave.A - A_MIN) / (A_MAX - A_MIN), parado: TIEMPO.pausa });
 const xQ = () => S.xP + S.dx;
 
 // Lo que no cambia en la escena (tarjeta, foco de luz, banco, rótulos fijos, flecha de propagación, regla
@@ -244,7 +242,7 @@ function dibujarEscena() {
     {
         const L = carriles();
         // cronómetro
-        const nota = S.pausado ? i18n.t('en pausa') : S.ritmo === 0.5 ? i18n.t('ritmo: mitad') : S.ritmo === 0.25 ? i18n.t('ritmo: cuarta parte') : null;
+        const nota = TIEMPO.pausa ? i18n.t('en pausa') : TIEMPO.ritmo === 0.5 ? i18n.t('ritmo: mitad') : TIEMPO.ritmo === 0.25 ? i18n.t('ritmo: cuarta parte') : null;
         const reloj = fx(wave.t, 1) + ' s';
         if (!m) { if (comp) cronometro(1196, 186, reloj, 0.9, nota); else cronometro(1170, 14, reloj, 1.22, nota); }
         else cronometro(m && comp ? 296 : 286, m && comp ? 8 : 10, reloj, comp ? 0.6 : 0.66, nota);
@@ -707,10 +705,14 @@ function setup() {
     window.addEventListener('resize', colocarSello);
     setTimeout(colocarSello, 50);
 }
+const DT_PASO = 1 / 60;   // un paso del transporte (⏭): un fotograma
 function avanzar() {
-    if (S.pausado) return;
-    const dt = Math.min((deltaTime || 16.7) / 1000, 1 / 20) * S.ritmo;
+    // Pausa, paso a paso y cámara lenta (js/escena-comun.js, apartado 10)
+    const dt = dtDelFotograma(Math.min((deltaTime || 16.7) / 1000, 1 / 20), DT_PASO);
+    if (dt <= 0) return;
     wave.step(dt);
+    // ?pausa=1: corre 4 s de simulación (dtDelFotograma no cuenta pausarTras) y se para
+    if (TIEMPO.pausarTras > 0 && (TIEMPO.pausarTras -= dt / DT_PASO) <= 0) { TIEMPO.pausarTras = 0; TIEMPO.ui.pausar(true); }
     // la onda continua llega a P y al final de la regla
     const fr = wave.frontX();
     if (fr != null) {
@@ -760,16 +762,11 @@ function actualizarUI() {
     document.querySelectorAll('[data-modo]').forEach(x => { const on = x.dataset.modo === S.modo; x.classList.toggle('active', on); x.setAttribute('aria-selected', String(on)); });
     document.querySelectorAll('[data-nivel]').forEach(x => { const on = (x.dataset.nivel === 'bach') === S.bach; x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); });
     document.querySelectorAll('[data-onda]').forEach(x => { const on = x.dataset.onda === wave.kind; x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); });
-    document.querySelectorAll('[data-ritmo]').forEach(x => { const on = +x.dataset.ritmo === S.ritmo; x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); });
     $('btn-pulso').disabled = wave.kind !== 'pulso';
     const muelle = S.modo === 'longitudinal';
     $('g-medio-txt').textContent = i18n.t(muelle ? 'depende del muelle, no del foco' : 'depende de la cuerda, no del foco');
     $('lim-v1').textContent = i18n.t(muelle ? 'muelle blando' : 'cuerda floja');
     $('lim-v2').textContent = i18n.t(muelle ? 'muelle duro' : 'muy tensa');
-    $('btn-pausa').querySelector('.ico-pausa').textContent = S.pausado ? '▶' : '❚❚';
-    $('btn-pausa').querySelector('.txt-pausa').textContent = ' ' + i18n.t(S.pausado ? 'Seguir' : 'Pausa');
-    $('btn-pausa').setAttribute('aria-pressed', String(S.pausado));
-    $('btn-pausa').setAttribute('aria-label', i18n.t(S.pausado ? 'Seguir' : 'Pausa'));
     escribirFrase();
     mostrarValores();
 }
@@ -843,9 +840,9 @@ function iniciarEventos(cv) {
     document.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => cambiarModo(b.dataset.modo)));
     document.querySelectorAll('[data-nivel]').forEach(b => b.addEventListener('click', () => cambiarNivel(b.dataset.nivel === 'bach')));
     document.querySelectorAll('[data-onda]').forEach(b => b.addEventListener('click', () => cambiarOnda(b.dataset.onda)));
-    document.querySelectorAll('[data-ritmo]').forEach(b => b.addEventListener('click', () => { S.ritmo = +b.dataset.ritmo; actualizarUI(); }));
-    $('btn-pulso').addEventListener('click', () => { wave.emitPulse(); if (wave.pulseStarts.length) S.manuales.add(wave.pulseStarts[wave.pulseStarts.length - 1]); if (S.pausado) { S.pausado = false; actualizarUI(); } anunciar({ tag: 'pulso-' + wave.pulses, txt: i18n.t('Pulso emitido.') }); });
-    $('btn-pausa').addEventListener('click', () => { S.pausado = !S.pausado; actualizarUI(); });
+    $('btn-pulso').addEventListener('click', () => { wave.emitPulse(); if (wave.pulseStarts.length) S.manuales.add(wave.pulseStarts[wave.pulseStarts.length - 1]); if (TIEMPO.pausa) TIEMPO.ui.pausar(false); anunciar({ tag: 'pulso-' + wave.pulses, txt: i18n.t('Pulso emitido.') }); });
+    // Pausa, paso a paso y cámara lenta (barra espaciadora, «.»): js/escena-comun.js. Con ?pausa=1 corre 4 s y se para.
+    iniciarTransporte({ hueco: '#transporte', calentar: 240 });
     $('btn-reiniciar').addEventListener('click', () => { reiniciar(); actualizarUI(); });
     $('check-rotulos').addEventListener('change', (e) => { S.rotulos = e.target.checked; });
     // Foco: A y f solo cambian la onda que sale después; el cambio avanza por el medio
@@ -938,16 +935,36 @@ function iniciarEventos(cv) {
         amplitud: urlParam.range('sl-a'),
         f:        urlParam.range('sl-f'),
         v:        urlParam.range('sl-v'),
-        ritmo:    (v) => { const r = { '1': 1, '0.5': 0.5, '0,5': 0.5, '0.25': 0.25, '0,25': 0.25, normal: 1, mitad: 0.5 }[v]; if (r) { S.ritmo = r; actualizarUI(); } },
         rotulos:  (v) => { S.rotulos = si(v); $('check-rotulos').checked = S.rotulos; },
         bach:     (v) => cambiarNivel(si(v)),
         dx:       urlParam.range('sl-dx'),
         retos:    (v) => { if (si(v)) abrirRetos(); },
+        ...TIEMPO.ui.urlParam,   // ritmo (1, 0.5, 0,5, 0.25, normal, mitad…) y pausa
     });
+    // Enlace para clase: los mismos parámetros que lee aplicarParametrosUrl
+    iniciarEnlaceClase({ ruta: 'ondas', parametros: parametrosClase, nota: notaClase });
+    ayudaTeclado('panel-ayuda', [i18n.t('Flechas con el foco en «Posición del punto P»: mover el punto P por la cuerda')]);
     // Lo que llega por la dirección no cuenta como «mando recién tocado»
     S.cambio = { tipo: null, t0: -1e9, dir: 0 }; S.movidoQ = false; S.vTocada = false; S.subiendoA = false;
     S.manuales.clear();
     S.baseE = { A: wave.A, f: wave.f };
+}
+
+// ═════════ ENLACE PARA CLASE (js/escena-comun.js, apartado 11) ═════════
+function parametrosClase(p) {
+    if (S.modo !== 'transversal') p.set('modo', S.modo);
+    if (wave.kind !== 'continua') p.set('onda', wave.kind);
+    if (S.bach) p.set('bach', '1');
+    const num = (n) => String(+n.toFixed(2));
+    if (Math.abs(wave.A - 0.2) > 1e-6) p.set('amplitud', num(wave.A));
+    if (Math.abs(wave.f - 1) > 1e-6) p.set('f', num(wave.f));
+    if (Math.abs(wave.v - 1.5) > 1e-6) p.set('v', num(wave.v));
+    if (S.bach && Math.abs(S.dx - 0.75) > 1e-6) p.set('dx', num(S.dx));
+    if (!S.rotulos) p.set('rotulos', '0');
+}
+function notaClase(partes) {
+    const m = { transversal: 'la onda en la cuerda', longitudinal: 'la onda en el muelle', comparar: 'la cuerda y el muelle a la vez' }[S.modo];
+    partes.push(i18n.t(m) + ' ' + i18n.t('con A = {A} m, f = {f} Hz y v = {v} m/s', { A: i18n.num(wave.A, 2), f: i18n.num(wave.f, 2), v: i18n.num(wave.v, 2) }));
 }
 
 // ═════════ SELLO simulaciencia.es ═════════

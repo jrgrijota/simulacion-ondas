@@ -364,4 +364,12 @@ window.I18N_CA = {
     "Haz que la onda llegue al final de la regla en menos de 2 s.": "Fes que l’ona arribi al final de la regla en menys de 2 s.",
     "Envía un pulso y deja que pase por P.": "Envia un pols i deixa que passi per P.",
     "(Bachillerato) Pon P y Q en oposición de fase en el muelle.": "(Batxillerat) Posa P i Q en oposició de fase a la molla.",
+    // Transporte, enlace y teclado (v1.3)
+    "Enlace para clase": "Enllaç per a classe",
+    "Copia un enlace que abre la simulación tal como está ahora": "Copia un enllaç que obre la simulació tal com està ara",
+    "Flechas con el foco en «Posición del punto P»: mover el punto P por la cuerda": "Fletxes a «Posició del punt P»: moure el punt P per la corda",
+    "la onda en la cuerda": "l’ona a la corda",
+    "la onda en el muelle": "l’ona a la molla",
+    "la cuerda y el muelle a la vez": "la corda i la molla alhora",
+    "con A = {A} m, f = {f} Hz y v = {v} m/s": "amb A = {A} m, f = {f} Hz i v = {v} m/s",
 };

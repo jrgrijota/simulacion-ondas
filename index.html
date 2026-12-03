@@ -67,12 +67,6 @@
                 </svg>
             </button>
             <div id="theme-panel" class="theme-panel" aria-hidden="true">
-                <p class="theme-panel-title">Ritmo</p>
-                <div class="carril ritmo" role="radiogroup" aria-label="Ritmo de la simulación">
-                    <button type="button" class="carril-btn" data-ritmo="1" role="radio" aria-checked="true">normal</button>
-                    <button type="button" class="carril-btn" data-ritmo="0.5" role="radio" aria-checked="false">mitad</button>
-                    <button type="button" class="carril-btn" data-ritmo="0.25" role="radio" aria-checked="false">cuarta parte</button>
-                </div>
                 <label class="check-row" for="check-rotulos">
                     <input type="checkbox" id="check-rotulos" checked>
                     <span>Mostrar λ, A, crestas y valles</span>
@@ -100,7 +94,7 @@
         </div>
     </header>
 
-    <!-- ── FILA DE CONTEXTO: foco (continua o pulso) · frase guía · pausa y reinicio ── -->
+    <!-- ── FILA DE CONTEXTO: foco (continua o pulso) · frase guía · transporte, enlace y reinicio ── -->
     <div class="barra-sus">
         <span class="barra-sus-label">Foco</span>
         <div class="carril onda" role="radiogroup" aria-label="Lo que hace el foco">
@@ -110,7 +104,8 @@
         <button id="btn-pulso" type="button" class="boton-suelto" disabled aria-label="Emitir pulso"><span aria-hidden="true">〰</span><span class="solo-ancho"> Emitir pulso</span></button>
         <p id="frase" class="sus-info"></p>
         <div class="acciones-sim">
-            <button id="btn-pausa" type="button" class="boton-suelto" aria-pressed="false"><span class="ico-pausa" aria-hidden="true">❚❚</span><span class="solo-ancho txt-pausa"> Pausa</span></button>
+            <div id="transporte" class="transporte-hueco"></div>
+            <button id="btn-enlace" type="button" class="boton-suelto" aria-expanded="false" title="Copia un enlace que abre la simulación tal como está ahora"><span aria-hidden="true">🔗</span><span class="solo-ancho"> Enlace para clase</span><span class="sr-only solo-movil">Enlace para clase</span></button>
             <button id="btn-reiniciar" type="button" class="boton-suelto" aria-label="Reiniciar"><span aria-hidden="true">↺</span><span class="solo-ancho"> Reiniciar</span></button>
         </div>
     </div>
