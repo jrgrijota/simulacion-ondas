@@ -103,3 +103,14 @@ body:not(.theme-contrast):not(.theme-marca) .barra-sup .theme-panel { top: 50px;
 .boton-zoom:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .boton-zoom-cerrar { height: calc(var(--u) * 32); font-size: calc(var(--u) * var(--l17)); }
 body.theme-contrast .boton-zoom { background: #000; color: #fff; border-color: #ffff00; }
+
+/* Transporte común (❚❚ ⏭ y ritmo) dentro de las acciones de la fila de contexto */
+.acciones-sim .transporte .boton-suelto, .acciones-sim #btn-enlace { min-width: 0; }
+.acciones-sim .transporte .boton-paso { width: 40px; }
+.acciones-sim .transporte .boton-play { min-width: 104px; }
+.acciones-sim .transporte .carril-btn { min-width: 40px; }
+@media (max-width: 760px) {
+    .acciones-sim { flex-wrap: wrap; justify-content: flex-end; }
+    .acciones-sim .transporte .boton-play { min-width: 40px; width: 40px; }
+    .acciones-sim #btn-enlace { width: 40px; padding: 0; }
+}

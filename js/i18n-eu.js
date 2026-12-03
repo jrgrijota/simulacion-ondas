@@ -364,4 +364,12 @@ window.I18N_EU = {
     "Haz que la onda llegue al final de la regla en menos de 2 s.": "Lortu uhina erreglaren amaierara 2 s baino gutxiagoan iristea.",
     "Envía un pulso y deja que pase por P.": "Bidali pultsu bat eta utzi P-tik igaro dadin.",
     "(Bachillerato) Pon P y Q en oposición de fase en el muelle.": "(Batxilergoa) Jarri P eta Q fase-oposizioan malgukian.",
+    // Transporte, enlace y teclado (v1.3)
+    "Enlace para clase": "Klaserako esteka",
+    "Copia un enlace que abre la simulación tal como está ahora": "Simulazioa orain dagoen bezala irekitzen duen esteka kopiatzen du",
+    "Flechas con el foco en «Posición del punto P»: mover el punto P por la cuerda": "Geziak «P puntuaren posizioa» atalean: P puntua sokan zehar mugitu",
+    "la onda en la cuerda": "soka bateko uhina",
+    "la onda en el muelle": "malguki bateko uhina",
+    "la cuerda y el muelle a la vez": "soka eta malgukia batera",
+    "con A = {A} m, f = {f} Hz y v = {v} m/s": "A = {A} m, f = {f} Hz eta v = {v} m/s balioekin",
 };

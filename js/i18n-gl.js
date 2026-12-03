@@ -364,4 +364,12 @@ window.I18N_GL = {
     "Haz que la onda llegue al final de la regla en menos de 2 s.": "Fai que a onda chegue ao final da regra en menos de 2 s.",
     "Envía un pulso y deja que pase por P.": "Envía un pulso e deixa que pase por P.",
     "(Bachillerato) Pon P y Q en oposición de fase en el muelle.": "(Bacharelato) Pon P e Q en oposición de fase no resorte.",
+    // Transporte, enlace y teclado (v1.3)
+    "Enlace para clase": "Ligazón para a clase",
+    "Copia un enlace que abre la simulación tal como está ahora": "Copia unha ligazón que abre a simulación tal como está agora",
+    "Flechas con el foco en «Posición del punto P»: mover el punto P por la cuerda": "Frechas en «Posición do punto P»: mover o punto P pola corda",
+    "la onda en la cuerda": "a onda na corda",
+    "la onda en el muelle": "a onda no resorte",
+    "la cuerda y el muelle a la vez": "a corda e o resorte á vez",
+    "con A = {A} m, f = {f} Hz y v = {v} m/s": "con A = {A} m, f = {f} Hz e v = {v} m/s",
 };

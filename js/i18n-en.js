@@ -364,4 +364,12 @@ window.I18N_EN = {
     "Haz que la onda llegue al final de la regla en menos de 2 s.": "Make the wave reach the end of the ruler in under 2 s.",
     "Envía un pulso y deja que pase por P.": "Send a pulse and let it pass P.",
     "(Bachillerato) Pon P y Q en oposición de fase en el muelle.": "(Sixth form) Put P and Q in antiphase on the spring.",
+    // Transporte, enlace y teclado (v1.3)
+    "Enlace para clase": "Class link",
+    "Copia un enlace que abre la simulación tal como está ahora": "Copies a link that opens the simulation just as it is now",
+    "Flechas con el foco en «Posición del punto P»: mover el punto P por la cuerda": "Arrow keys on “Position of point P”: move point P along the string",
+    "la onda en la cuerda": "the wave on the string",
+    "la onda en el muelle": "the wave on the spring",
+    "la cuerda y el muelle a la vez": "the string and the spring together",
+    "con A = {A} m, f = {f} Hz y v = {v} m/s": "with A = {A} m, f = {f} Hz and v = {v} m/s",
 };
