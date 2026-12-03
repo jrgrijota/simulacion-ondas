@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════
-//  ESCENA COMÚN DE SIMULACIENCIA · v1.1 (2 de diciembre de 2026)
+//  ESCENA COMÚN DE SIMULACIENCIA · v1.2 (3 de diciembre de 2026: anchos de texto memorizados)
 //
 //  Piezas que se repiten en todas las simulaciones rediseñadas como
 //  escenas (ver la guía de diseño v2, «simulaciones como escenas»).
@@ -237,6 +237,18 @@ function pegarUnidades(txt) {
     return String(txt).replace(/ (°C|atm)/g, '\u00a0$1').replace(UNIDADES_PEGADAS, '$1\u00a0$2');
 }
 
+// Ancho de un texto con la fuente actual, memorizado (textWidth en cada fotograma
+// era de lo más caro al partir y escribir los textos del panel)
+const _ANCHOS_TXT = new Map(), _ID_FUENTES = new WeakMap();
+function _anchoTexto(s) {
+    let f = textFont();
+    if (typeof f !== 'string') { if (!_ID_FUENTES.has(f)) _ID_FUENTES.set(f, 'f' + Math.random()); f = _ID_FUENTES.get(f); }
+    const k = f + '|' + textStyle() + '|' + textSize() + '|' + s;
+    let w = _ANCHOS_TXT.get(k);
+    if (w === undefined) { if (_ANCHOS_TXT.size > 5000) _ANCHOS_TXT.clear(); w = textWidth(s); _ANCHOS_TXT.set(k, w); }
+    return w;
+}
+
 // Parte un texto en líneas que caben en «w» (con la fuente y el tamaño actuales)
 function partirLineas(txt, w) {
     const palabras = pegarUnidades(txt).split(/[ \t\n]+/);
@@ -244,7 +256,7 @@ function partirLineas(txt, w) {
     let l = '';
     for (const p of palabras) {
         const prueba = l ? l + ' ' + p : p;
-        if (l && textWidth(prueba) > w) { lineas.push(l); l = p; } else l = prueba;
+        if (l && _anchoTexto(prueba) > w) { lineas.push(l); l = p; } else l = prueba;
     }
     if (l) lineas.push(l);
     return lineas;
@@ -269,7 +281,7 @@ function partirRico(trozos, w) {
     const lineas = []; let l = [], ancho = 0;
     for (const p of palabras) {
         textStyle(p.b ? BOLD : NORMAL);
-        const wp = textWidth(p.s);
+        const wp = _anchoTexto(p.s);
         if (/^[ \t\n]+$/.test(p.s)) { if (l.length) { l.push(p); ancho += wp; } continue; }
         if (ancho + wp > w && l.length) {
             while (l.length && /^[ \t\n]+$/.test(l[l.length - 1].s)) l.pop();
@@ -288,7 +300,7 @@ function textoRico(lineas, x, y, lead) {
     textAlign(LEFT, TOP);
     lineas.forEach(l => {
         let xx = x;
-        for (const t of l) { textStyle(t.b ? BOLD : NORMAL); text(t.s, xx, y); xx += textWidth(t.s); }
+        for (const t of l) { textStyle(t.b ? BOLD : NORMAL); text(t.s, xx, y); xx += _anchoTexto(t.s); }
         y += lead;
     });
     textStyle(NORMAL);
