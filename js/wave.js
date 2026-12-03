@@ -72,10 +72,13 @@ class Wave {
     record() {
         const s = this.sourceNow();
         this.hist.push({ t: this.t, y: s.y, vy: s.vy });
+        // Se recorta por tandas (cada 2 s de sobra) para no desplazar todo el vector en cada muestra
         const tMin = this.t - HIST_MAX;
-        let cut = 0;
-        while (cut < this.hist.length - 2 && this.hist[cut + 1].t < tMin) cut++;
-        if (cut > 0) this.hist.splice(0, cut);
+        if (this.hist.length > 2 && this.hist[1].t < tMin - 2) {
+            let cut = 0;
+            while (cut < this.hist.length - 2 && this.hist[cut + 1].t < tMin) cut++;
+            if (cut > 0) this.hist.splice(0, cut);
+        }
     }
 
     step(dt) {
@@ -109,12 +112,25 @@ class Wave {
         return { y: a.y + (b.y - a.y) * u, vy: a.vy + (b.vy - a.vy) * u };
     }
 
+    // Solo la elongación del foco en ts (sin crear objetos: se llama miles de veces por fotograma).
+    ySrc(ts) {
+        const H = this.hist;
+        if (!H.length || ts < H[0].t) return 0;
+        if (ts >= H[H.length - 1].t) return H[H.length - 1].y;
+        let lo = 0, hi = H.length - 1;
+        while (hi - lo > 1) {
+            const mid = (lo + hi) >> 1;
+            if (H[mid].t <= ts) lo = mid; else hi = mid;
+        }
+        const a = H[lo], b = H[hi];
+        return a.y + (b.y - a.y) * ((ts - a.t) / (b.t - a.t || 1));
+    }
     // Elongación (cuerda) o desplazamiento ξ (muelle) del punto x en el instante actual.
-    y(x)  { return this.sourceAt(this.t - x / this.v).y; }
+    y(x)  { return this.ySrc(this.t - x / this.v); }
     // Velocidad de vibración del punto x.
     vy(x) { return this.sourceAt(this.t - x / this.v).vy; }
     // Lo mismo en otro instante (gráfica frente al tiempo).
-    yAt(x, tt) { return this.sourceAt(tt - x / this.v).y; }
+    yAt(x, tt) { return this.ySrc(tt - x / this.v); }
 
     // Hasta dónde ha llegado la onda continua (null en modo pulso).
     frontX() {

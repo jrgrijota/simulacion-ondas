@@ -254,16 +254,31 @@ function cinta(x, y, ang, grad = 'cinta', nombre = 'P', col, etq = true, sc = 1)
 // yOf(x en m) → elongación en m. La cuerda se desvanece al final («la cuerda sigue»).
 function cuerda(X0, PX, cy, yOf, xFin, o = {}) {
     const w = o.w || 7, fade = o.fade || 90, xa = xFin - fade, xb = xFin - 6;
-    let d = '';
-    for (let px = X0; px <= xFin; px += 2) d += (d ? 'L' : 'M') + px.toFixed(1) + ' ' + (cy - yOf((px - X0) / PX) * PX).toFixed(1);
-    const p = new Path2D(d), ctx = cx2();
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    forma(p, { s: fundido(INK, xa, xb), sw: w + 4.5, lj: 'round', lc: 'round' });
-    forma(p, { s: fundido(CF.cuerda, xa, xb), sw: w, lj: 'round', lc: 'round' });
-    forma(p, { s: fundido(CF.trenza, xa, xb), sw: w, lj: 'round', dash: [1.6, 3.4], op: 0.85 });
-    push(); translate(0, -w * 0.24);
-    forma(p, { s: fundido(CF.cuerdaLuz, xa, xb), sw: w * 0.22, lj: 'round', op: 0.75 });
-    pop();
+    // Un solo trazado suave (curvas por los puntos medios, cada 5 px) en dos tramos: hasta xa, en colores lisos
+    // (más baratos de pintar), y el final, que se desvanece con degradado.
+    const ctx = cx2(), tramo = new Path2D(), cola = new Path2D(), paso = 5;
+    let px = X0, py = cy - yOf(0) * PX, enCola = false, p = tramo;
+    p.moveTo(px, py);
+    for (let x = X0 + paso; ; x += paso) {
+        const fin = x >= xFin;
+        const xx = fin ? xFin : x, yy = cy - yOf((xx - X0) / PX) * PX;
+        const mx = (px + xx) / 2, my = (py + yy) / 2;
+        p.quadraticCurveTo(px, py, mx, my);
+        px = xx; py = yy;
+        if (fin) { p.lineTo(px, py); break; }
+        if (!enCola && x >= xa) { enCola = true; p = cola; p.moveTo(mx, my); }
+    }
+    const trazar = (col, sw, o2 = {}) => {
+        ctx.save();
+        if (o2.dy) ctx.translate(0, o2.dy);
+        forma(tramo, Object.assign({ s: col, sw, lj: 'round', lc: 'round' }, o2));
+        forma(cola, Object.assign({ s: fundido(col, xa, xb), sw, lj: 'round', lc: 'round' }, o2));
+        ctx.restore();
+    };
+    trazar(INK, w + 4.5);
+    trazar(CF.cuerda, w);
+    trazar(CF.trenza, w, { dash: [1.6, 3.4], op: 0.85 });
+    trazar(CF.cuerdaLuz, w * 0.22, { op: 0.75, dy: -w * 0.24 });
     // marcas pintadas (puntos de la cuerda), perpendiculares a la cuerda
     let m = '';
     for (let xm = 0.2; X0 + xm * PX < xFin - 8; xm += 0.2) {
@@ -271,33 +286,44 @@ function cuerda(X0, PX, cy, yOf, xFin, o = {}) {
         const a = Math.atan2(py2 - py, 0.01 * PX) + Math.PI / 2, L = w * 0.62 + 1;
         m += `M${(px - Math.cos(a) * L).toFixed(1)} ${(py - Math.sin(a) * L).toFixed(1)}L${(px + Math.cos(a) * L).toFixed(1)} ${(py + Math.sin(a) * L).toFixed(1)}`;
     }
-    forma(m, { s: fundido(CF.marcaCuerda, xa, xb), sw: w * 0.42, lc: 'round' });
+    forma(new Path2D(m), { s: fundido(CF.marcaCuerda, xa, xb), sw: w * 0.42, lc: 'round' });
 }
 // Muelle largo de acero, de frente: cada espira con su tramo de detrás (oscuro) y el de delante (brillante).
 // xs: posiciones dibujadas de las espiras; marca: { índice: color } (espiras pintadas P y Q).
 function muelle(xs, cy, Rm, o = {}) {
-    const xa = o.xFin - (o.fade || 90), xb = o.xFin - 6, g = o.grosor || 1;
-    let back = '', front = '', hi = '';
+    const xa = o.xFin - (o.fade || 90), xb = o.xFin - 6, g = o.grosor || 1, ctx = cx2();
+    // Cada trazo se hace en dos tramos: las espiras de antes de xa, en colores lisos (más baratos), y las del final,
+    // que se desvanecen con degradado. Los trazados se arman con Path2D (sin pasar por texto).
+    const par = () => ({ a: new Path2D(), b: new Path2D() });
+    const back = par(), front = par(), hi = par();
     const marcadas = [];
     for (let i = 0; i < xs.length - 1; i++) {
-        const a = xs[i], b = xs[i + 1], m = (a + b) / 2;
-        back += `M${m.toFixed(1)} ${cy + Rm}C${(m + (b - m) * 0.55).toFixed(1)} ${cy + Rm * 0.55} ${(m + (b - m) * 0.55).toFixed(1)} ${cy - Rm * 0.55} ${b.toFixed(1)} ${cy - Rm}`;
-        const fr = `M${a.toFixed(1)} ${cy - Rm}C${(a + (m - a) * 0.45).toFixed(1)} ${cy - Rm * 0.55} ${(a + (m - a) * 0.45).toFixed(1)} ${cy + Rm * 0.55} ${m.toFixed(1)} ${cy + Rm}`;
-        const h = `M${(a + (m - a) * 0.12).toFixed(1)} ${cy - Rm * 0.78}C${(a + (m - a) * 0.3).toFixed(1)} ${cy - Rm * 0.5} ${(a + (m - a) * 0.36).toFixed(1)} ${cy - Rm * 0.2} ${(a + (m - a) * 0.42).toFixed(1)} ${cy - Rm * 0.02}`;
-        const col = o.marca && o.marca[i];
-        if (col) marcadas.push([fr, h, col]); else { front += fr; hi += h; }
+        const a = xs[i], b = xs[i + 1], m = (a + b) / 2, col = o.marca && o.marca[i], cola = m >= xa;
+        const bk = (cola ? back.b : back.a);
+        bk.moveTo(m, cy + Rm); bk.bezierCurveTo(m + (b - m) * 0.55, cy + Rm * 0.55, m + (b - m) * 0.55, cy - Rm * 0.55, b, cy - Rm);
+        const fr = col ? new Path2D() : (cola ? front.b : front.a), h = col ? new Path2D() : (cola ? hi.b : hi.a);
+        fr.moveTo(a, cy - Rm); fr.bezierCurveTo(a + (m - a) * 0.45, cy - Rm * 0.55, a + (m - a) * 0.45, cy + Rm * 0.55, m, cy + Rm);
+        h.moveTo(a + (m - a) * 0.12, cy - Rm * 0.78);
+        h.bezierCurveTo(a + (m - a) * 0.3, cy - Rm * 0.5, a + (m - a) * 0.36, cy - Rm * 0.2, a + (m - a) * 0.42, cy - Rm * 0.02);
+        if (col) marcadas.push([fr, h, col]);
     }
-    forma(back, { s: fundido(INK, xa, xb), sw: 7.5 * g, lc: 'round' });
-    forma(back, { s: fundido(CF.aceroFondo, xa, xb), sw: 4 * g, lc: 'round' });
-    push(); translate(g, 0); forma(back, { s: fundido(CF.aceroFondoLuz, xa, xb), sw: 1.3 * g, lc: 'round', op: 0.7 }); pop();
-    forma(front, { s: fundido(INK, xa, xb), sw: 8.5 * g, lc: 'round' });
-    forma(front, { s: fundido(CF.acero, xa, xb), sw: 5 * g, lc: 'round' });
-    push(); translate(-1.2 * g, 0); forma(front, { s: fundido(CF.aceroLuz, xa, xb), sw: 2 * g, lc: 'round', op: 0.9 }); pop();
-    forma(hi, { s: fundido('#ffffff', xa, xb), sw: 1.3 * g, lc: 'round', op: 0.8 });
+    const trazar = (pp, col, sw, dx, o2) => {
+        ctx.save(); if (dx) ctx.translate(dx, 0);
+        forma(pp.a, Object.assign({ s: col, sw, lc: 'round' }, o2));
+        forma(pp.b, Object.assign({ s: fundido(col, xa, xb), sw, lc: 'round' }, o2));
+        ctx.restore();
+    };
+    trazar(back, INK, 7.5 * g, 0, {});
+    trazar(back, CF.aceroFondo, 4 * g, 0, {});
+    trazar(back, CF.aceroFondoLuz, 1.3 * g, g, { op: 0.7 });
+    trazar(front, INK, 8.5 * g, 0, {});
+    trazar(front, CF.acero, 5 * g, 0, {});
+    trazar(front, CF.aceroLuz, 2 * g, -1.2 * g, { op: 0.9 });
+    trazar(hi, '#ffffff', 1.3 * g, 0, { op: 0.8 });
     marcadas.forEach(([fr, h, col]) => {
         forma(fr, { s: INK, sw: 8.5 * g, lc: 'round' });
         forma(fr, { s: col, sw: 5 * g, lc: 'round' });
-        push(); translate(-1.2 * g, 0); forma(fr, { s: '#ffffff', sw: 2 * g, lc: 'round', op: 0.35 }); pop();
+        ctx.save(); ctx.translate(-1.2 * g, 0); forma(fr, { s: '#ffffff', sw: 2 * g, lc: 'round', op: 0.35 }); ctx.restore();
         forma(h, { s: '#ffffff', sw: 1.3 * g, lc: 'round', op: 0.55 });
     });
 }
@@ -319,7 +345,7 @@ function papel(x, y, w, h, titulo, grande, reservado = 0) {
     if (THEME.fun) forma(R(x + 4, y + 5, w, h, 18), { f: INK, op: 0.55 });
     forma(R(x, y, w, h, 18), { f: THEME.paper, s: THEME.fun ? INK : THEME.paperLine, sw: THEME.fun ? 2.5 : 1.5 });
     const fs = grande ? 18 : 14;
-    T(x + (grande ? 22 : 18), y + (grande ? 32 : 24), titulo, { fs: caber(titulo, w - (grande ? 44 : 90) - reservado, { fs, w: 700 }), w: 700, c: THEME.paperInk });
+    T(x + (grande ? 22 : 18), y + (grande ? 32 : 22), titulo, { fs: caber(titulo, w - (grande ? 44 : 90) - reservado, { fs, w: 700 }), w: 700, c: THEME.paperInk });
 }
 // Etiqueta sobre el papel: fondo del papel, borde y texto del color de la serie. lin: una o dos líneas.
 function etiquetaPapel(x, y, lin, col, fs) {
@@ -331,7 +357,7 @@ function etiquetaPapel(x, y, lin, col, fs) {
 // gr = { grande, hueco }: ampliada (textos mayores, cuadrícula a medio paso y lectura de valores); hueco: sitio del botón ⤢
 function grafica(x, y, w, h, o, gr = {}) {
     const G = !!gr.grande, hueco = gr.hueco || 0;
-    const L = x + (G ? 66 : 52), Rr = x + w - (G ? 24 : 18), Tp = y + (G ? 58 : 40), B = y + h - (G ? 34 : 26);
+    const L = x + (G ? 66 : 52), Rr = x + w - (G ? 24 : 18), Tp = y + (G ? 58 : 44), B = y + h - (G ? 34 : 26);
     const X = (v) => L + (v - o.x0) / (o.x1 - o.x0) * (Rr - L), Y = (v) => (Tp + B) / 2 - v / 0.3 * (B - Tp) / 2;
     const fsXl = G ? 14 : 12.5;
     papel(x, y, w, h, o.tit, G, hueco + (o.xl ? anchoT(o.xl, { fs: fsXl, w: 600, sys: true }) + 12 : 0) + (o.resTit || 0));
@@ -350,13 +376,13 @@ function grafica(x, y, w, h, o, gr = {}) {
     const fsE = G ? 14 : 11.5;
     for (let v = v0; v <= o.x1 + 1e-9; v += o.dx) T(X(v), B + (G ? 21 : 15), String(Math.round(v)), { fs: fsE, a: 'middle', c: THEME.paperInk, sys: true });
     [-0.3, -0.15, 0, 0.15, 0.3].forEach(v => T(L - 7, Y(v) + (G ? 5 : 4), fx(v, 2).replace('-', '−'), { fs: G ? 14 : 11, a: 'end', c: THEME.paperInk, sys: true }));
-    if (o.xl) T(Rr - hueco, y + (G ? 32 : 24), o.xl, { fs: fsXl, w: 600, a: 'end', c: THEME.paperInk, sys: true });
-    T(L + 4, Tp - (G ? 9 : 6), o.yl, { fs: G ? 14 : 12, w: 600, c: THEME.paperInk, sys: true });
+    if (o.xl) T(Rr - hueco, y + (G ? 32 : 22), o.xl, { fs: fsXl, w: 600, a: 'end', c: THEME.paperInk, sys: true });
+    T(L + 4, Tp - (G ? 9 : 4), o.yl, { fs: G ? 14 : 12, w: 600, c: THEME.paperInk, sys: true });
     recortar(R(L - 2, Tp - 4, Rr - L + 4, B - Tp + 8, 0), () => {
         o.series.forEach(se => {
             if (se.b <= se.a) return;
             let d = '';
-            const paso = (o.x1 - o.x0) / 300;
+            const paso = (o.x1 - o.x0) / Math.min(300, Math.round((Rr - L) / 2.5));   // un punto cada 2,5 px
             for (let v = se.a; v <= se.b + 1e-9; v += paso) d += (d ? 'L' : 'M') + X(v).toFixed(1) + ' ' + Y(se.fn(v)).toFixed(1);
             const p = new Path2D(d);
             forma(p, { s: INK, sw: G ? 7 : 5.5, lj: 'round', lc: 'round', op: 0.35 });

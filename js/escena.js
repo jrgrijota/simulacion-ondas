@@ -30,6 +30,7 @@ const S = {
     baseE: { A: 0.2, f: 1 },       // para el reto «cuadruplica la energía sin tocar f»
     tag: '', tagT0: 0,
     zoom: null,                    // gráfica ampliada: 'g1' | 'g2' | null
+    movidoQ: false,                // el alumnado ha tocado Q, Δx, f o v (el reto de la oposición de fase no se cumple solo)
     focoP: false,                  // el teclado está sobre el punto P
     arrastre: null,
 };
@@ -83,7 +84,7 @@ function carriles() {
         if (modo === 'longitudinal') return [{ tipo: 'muelle', cy: 196, R: 54, X0: 260, PX: 260, vib: { bx: 8, k: 1.05 }, suelo: 346, et: 'completas', regla: { y: 300, h: 24, fs: 12.5 }, aviso: [1306, 290] }];
         return [
             { tipo: 'cuerda', cy: 106, X0: 260, PX: 260, w: 7, vib: { bx: 8, by: 192, k: 0.8 }, et: 'compactas' },
-            { tipo: 'muelle', cy: 292, R: 30, X0: 260, PX: 260, vib: { bx: 8, k: 0.8 }, suelo: 346, et: 'compactas', aviso: [1306, 340] },
+            { tipo: 'muelle', cy: 292, R: 30, X0: 260, PX: 260, vib: { bx: 8, k: 0.8 }, suelo: 346, et: 'compactas', aviso: [1306, 365] },
         ];
     }
     if (modo === 'transversal') return [{ tipo: 'cuerda', cy: 104, X0: 84, PX: 67, w: 5, fade: 40, vib: { bx: 4, by: 152.5, k: 0.46 }, et: 'movil', regla: { y: 150, h: 20, fs: 11 } }];
@@ -211,7 +212,9 @@ const finVisible = () => { const fr = wave.frontX(); return fr == null ? L_MEDIO
 const datosVib = () => ({ f: fx(wave.f, 2) + ' Hz', T: 'T = ' + fx(wave.T, 2) + ' s', aFr: (wave.A - A_MIN) / (A_MAX - A_MIN), parado: S.pausado });
 const xQ = () => S.xP + S.dx;
 
-function dibujarEscena() {
+// Lo que no cambia en la escena (tarjeta, foco de luz, banco, rótulos fijos, flecha de propagación, regla
+// y línea de equilibrio) va a la capa de fondo (ver capaFondo); aquí solo queda lo que se mueve.
+function fondoEscena() {
     const E0 = LAY.esc, m = LAY.movil, W = E0.w, H = E0.h, comp = S.modo === 'comparar';
     card(0, 0, W, H, m ? 22 : 24);
     recortar(R(0, 0, W, H, m ? 22 : 24), () => {
@@ -225,13 +228,23 @@ function dibujarEscena() {
         else if (m && !comp) T(14, 24, i18n.t(L[0].tipo === 'cuerda' ? 'Cuerda larga y tensa' : 'Muelle largo y blando'), { fs: 12.5, c: rot, sys: true });
         else if (!m) T(24, 24, i18n.t('Cuerda: onda transversal'), { fs: 13.5, c: rot, sys: true });
         else { T(14, 22, i18n.t('Cuerda'), { fs: 12.5, c: rot, sys: true }); T(110, 247, i18n.t('Muelle'), { fs: 12.5, c: rot, sys: true }); }
-        // propagación y cronómetro
         if (!m) { if (comp) propagacion(1000, 214, THEME.v); else propagacion(980, 30, THEME.v); }
+        L.forEach(l => { if (l.regla) regla(l.X0, l.PX, l.regla.y, l.regla.h, l.regla.fs); });
+        // línea de equilibrio de la cuerda
+        L.forEach(l => { if (l.tipo === 'cuerda') forma(`M${l.X0} ${l.cy}H${l.X0 + 4 * l.PX}`, { s: THEME.eq, sw: 1.5, dash: [5, 7], op: 0.55 }); });
+    });
+}
+function dibujarEscena() {
+    const E0 = LAY.esc, m = LAY.movil, W = E0.w, comp = S.modo === 'comparar';
+    // Sin recorte con esquinas redondeadas (es caro en cada fotograma): nada de lo que se mueve llega a las esquinas
+    // y la cuerda que sigue se sale del lienzo, que ya la corta.
+    {
+        const L = carriles();
+        // cronómetro
         const nota = S.pausado ? i18n.t('en pausa') : S.ritmo === 0.5 ? i18n.t('ritmo: mitad') : S.ritmo === 0.25 ? i18n.t('ritmo: cuarta parte') : null;
         const reloj = fx(wave.t, 1) + ' s';
         if (!m) { if (comp) cronometro(1196, 186, reloj, 0.9, nota); else cronometro(1170, 14, reloj, 1.22, nota); }
         else cronometro(m && comp ? 296 : 286, m && comp ? 8 : 10, reloj, comp ? 0.6 : 0.66, nota);
-        L.forEach(l => { if (l.regla) regla(l.X0, l.PX, l.regla.y, l.regla.h, l.regla.fs); });
         L.forEach(l => l.tipo === 'cuerda' ? carrilCuerda(l, m) : carrilMuelle(l, m));
         // momento clave: un pulso ha pasado por P
         if (wave.kind === 'pulso' && millis() - S.tSello < 3500) {
@@ -239,14 +252,12 @@ function dibujarEscena() {
             if (m) selloOndas(Math.max(14, Math.min(W - 264, xp + 30)), 6, i18n.t('ENERGÍA SÍ, MATERIA NO'), i18n.t(comp ? 'la cinta P y la espira P volvieron a su sitio' : ES_MUELLE() ? 'la espira P fue y volvió a su sitio' : 'la cinta P subió, bajó y volvió a su sitio'), true, S.tSello);
             else selloOndas(Math.max(24, Math.min(W - 340, xp + 58)), comp ? 150 : 34, i18n.t('ENERGÍA SÍ, MATERIA NO'), i18n.t(comp ? 'la cinta P y la espira P volvieron a su sitio' : ES_MUELLE() ? 'la espira P fue y volvió a su sitio' : 'la cinta P subió, bajó y volvió a su sitio'), false, S.tSello);
         }
-    });
+      }
 }
 
 function carrilCuerda(l, m) {
     const { X0, PX, cy } = l, A = wave.A, yOf = (x) => wave.y(x);
     const X = (x) => X0 + x * PX, Y = (x) => cy - yOf(x) * PX, xFin = LAY.esc.w + 4;
-    // línea de equilibrio
-    forma(`M${X0} ${cy}H${X0 + 4 * PX}`, { s: THEME.eq, sw: 1.5, dash: [5, 7], op: 0.55 });
     // huella de P (y de Q): el punto solo sube y baja en vertical
     const puntos = [[S.xP, THEME.P, 'P', 'cinta']];
     if (S.bach && xQ() <= L_MEDIO + 1e-9) puntos.push([xQ(), THEME.Q, 'Q', 'cintaQ']);
@@ -324,14 +335,19 @@ function carrilMuelle(l, m) {
     const Xd = (x) => X0 + (x + esc * wave.y(x)) * PX;
     // compresiones y enrarecimientos: velo muy suave detrás del muelle (se oculta con los rótulos)
     if (S.rotulos) {
+        const ctx = drawingContext, k = 0.16 * (THEME.fun ? 1 : 1.6), y0 = cy - Rm - 14, h = 2 * Rm + 28;
+        ctx.save();
         for (let x = 0; x < 4.6; x += 0.025) {
             const c = esc * wave.vy(x) / wave.v;
             if (Math.abs(c) < 0.08) continue;
             const xa = Xd(x), xb = Xd(x + 0.025);
             const fd = Math.max(0, Math.min(1, (xFin - 6 - xa) / (fade - 6)));
             if (fd <= 0) continue;
-            forma(R(xa, cy - Rm - 14, xb - xa + 0.6, 2 * Rm + 28, 0), { f: c > 0 ? '#5ccfff' : '#ffa25a', op: Math.min(1, (Math.abs(c) / 0.6) ** 2) * 0.16 * fd * (THEME.fun ? 1 : 1.6) });
+            ctx.globalAlpha = Math.min(1, (Math.abs(c) / 0.6) ** 2) * k * fd;
+            ctx.fillStyle = c > 0 ? '#5ccfff' : '#ffa25a';
+            ctx.fillRect(xa, y0, xb - xa + 0.6, h);
         }
+        ctx.restore();
     }
     // espiras (cada 10 cm), con P y Q pintadas
     const xs = [], marca = {};
@@ -382,16 +398,42 @@ function carrilMuelle(l, m) {
     // en Comparar, el nombre del muelle va abajo, delante del aviso de escala
     if (!m && S.modo === 'comparar') {
         const ancho = esc < 0.999 ? anchoT(i18n.t('Desplazamientos dibujados al {p} % para que las espiras no se crucen', { p: Math.round(esc * 100) }), { fs: 12, sys: true }) + 18 : 0;
-        T(1306 - ancho, 340, i18n.t('Muelle: onda longitudinal') + (ancho ? ' ·' : ''), { fs: 13.5, c: THEME.rotulo, a: 'end', sys: true });
+        T(1306 - ancho, 365, i18n.t('Muelle: onda longitudinal') + (ancho ? ' ·' : ''), { fs: 13.5, c: THEME.rotulo, a: 'end', sys: true });
     }
 }
 
 // ═════════ COLUMNAS DE ABAJO ═════════
-function dibujarMandos() { const M = LAY.mandos; card(M.x, M.y, M.w, M.h, LAY.movil ? 22 : 24); }
+// Tarjetas de las columnas de abajo y la raya del panel: también van a la capa de fondo
+function fondoColumnas() {
+    const M = LAY.mandos, Pn = LAY.panel, C3 = LAY.col3, m = LAY.movil, bach = S.bach;
+    card(M.x, M.y, M.w, M.h, m ? 22 : 24);
+    card(Pn.x, Pn.y, Pn.w, Pn.h, m ? 22 : 24, THEME.panelBg);
+    const ly = Pn.y + (m ? (bach ? 172 : 190) : bach ? 170 : 196);
+    forma(`M${Pn.x + 24} ${ly}H${Pn.x + Pn.w - 24}`, { s: THEME.linea, sw: 1.4 });
+    if (!bach) card(C3.x, C3.y, C3.w, C3.h, m ? 22 : 24);
+}
+// Capa de fondo: se pinta una vez en un lienzo aparte y cada fotograma es un solo drawImage.
+// Se rehace solo si cambia el modo, el nivel, el idioma, el tema, el tamaño, la densidad de píxeles o la fuente.
+let FONDO = { clave: '', cv: null }, FUENTE_V = 0;
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { FUENTE_V++; });
+function capaFondo() {
+    const main = drawingContext.canvas;
+    const clave = [S.modo, S.bach, i18n.lang, temaActual(), CV_W, CV_H, main.width, main.height, FUENTE_V].join('|');
+    if (FONDO.clave === clave) return FONDO.cv;
+    const c = FONDO.cv || (FONDO.cv = document.createElement('canvas'));
+    c.width = main.width; c.height = main.height;
+    const g = c.getContext('2d');
+    g.setTransform(main.width / CV_W, 0, 0, main.height / CV_H, 0, 0);
+    CTX_FUERA = g;
+    try { fondoEscena(); fondoColumnas(); } finally { CTX_FUERA = null; }
+    FONDO.clave = clave;
+    return c;
+}
 
+
+let MEMO_PANEL = { ck: '', lin: [], fs: 16 };
 function dibujarPanel() {
     const Pn = LAY.panel, m = LAY.movil, x = Pn.x, y = Pn.y, w = Pn.w, px = x + 24, iw = w - 48;
-    card(x, y, w, Pn.h, m ? 22 : 24, THEME.panelBg);
     const st = estadoPanel();
     if (st.tag !== S.tag) { S.tag = st.tag; S.tagT0 = millis(); }
     anunciar({ tag: st.tag, txt: st.txt });
@@ -404,12 +446,17 @@ function dibujarPanel() {
     pop();
     // mensaje didáctico (hasta 4 líneas)
     const bach = S.bach;
-    let fs = m ? 16.5 : bach ? 17.5 : 18.5, lin;
-    do { lin = partir(st.txt, iw, { fs, w: 500 }); if (lin.length > 4) fs -= 0.5; } while (lin.length > 4 && fs > 12);
+    // El texto partido en líneas solo se recalcula si cambia el mensaje, el ancho, la fuente o el tipo de panel
+    const ck = [st.txt, iw, m, bach, THEME.fun, FUENTE_V].join('|');
+    if (MEMO_PANEL.ck !== ck) {
+        let fs0 = m ? 16.5 : bach ? 17.5 : 18.5, l0;
+        do { l0 = partir(st.txt, iw, { fs: fs0, w: 500 }); if (l0.length > 4) fs0 -= 0.5; } while (l0.length > 4 && fs0 > 12);
+        MEMO_PANEL = { ck, lin: l0, fs: fs0 };
+    }
+    const { lin, fs } = MEMO_PANEL;
     const my = m ? 84 : bach ? 84 : 88, lead = fs * 1.4;
     lin.forEach((t, i) => T(px, y + my + i * lead, t, { fs, w: 500 }));
     const ly = y + (m ? (bach ? 172 : 190) : bach ? 170 : 196);
-    forma(`M${px} ${ly}H${x + w - 24}`, { s: THEME.linea, sw: 1.4 });
     if (bach) datoBach(px, ly, iw, m); else magnitudes(px, ly, iw, m);
 }
 function magnitudes(px, ly, w, m) {
@@ -457,7 +504,6 @@ function datoBach(px, ly, w, m) {
 
 function dibujarEnergia() {
     const C3 = LAY.col3, m = LAY.movil, x = C3.x, y = C3.y, px = x + (m ? 20 : 24), w = C3.w - (m ? 40 : 48);
-    card(x, y, C3.w, C3.h, m ? 22 : 24);
     const muelle = ES_MUELLE();
     const fr = wave.frontX(), pf = wave.pulseFront();
     let lab1, val1, fr1;
@@ -557,7 +603,7 @@ function especGraficas() {
         cota: cotaT, lectura: lectura2,
         despues: (X, Y, L, Rr, Tp, B, yG, G, hueco) => {
             // leyenda en la fila del título
-            const ol = { fs: G ? 14 : 12, w: 700, sys: true }, yt = yG + (G ? 32 : 24);
+            const ol = { fs: G ? 14 : 12, w: 700, sys: true }, yt = yG + (G ? 32 : 22);
             const wq = anchoT(tq, ol);
             let lx = Rr - hueco - wq;
             T(lx, yt, tq, Object.assign({}, ol, { c: colQ })); forma(`M${lx - 20} ${yt - 4}h14`, { s: colQ, sw: 3.4, lc: 'round' });
@@ -577,6 +623,7 @@ function especGraficas() {
                 return;
             }
             let ix = cx + 10; if (ix + iw > Rr) ix = cx - 10 - iw;
+            ix = Math.max(L + 2, Math.min(ix, Rr - iw));   // siempre dentro del papel
             const iy = cyy < (Tp + B) / 2 ? Math.min(cyy + 8, B - 34) : Math.max(cyy - 40, Tp - 2);
             forma(R(ix, iy, iw, 32, 7), { f: THEME.paper, fo: 0.95, s: colP, sw: 1.5 });
             T(ix + 7, iy + 13, l1, oi); T(ix + 7, iy + 27, l2, oi);
@@ -641,6 +688,7 @@ function ampliar(k) {
 function setup() {
     if (document.fonts) { document.fonts.load('600 16px Fredoka'); document.fonts.load('700 16px Fredoka'); }
     calcularEscena();
+    pixelDensity(1);   // se arranca en 1; fitCanvas() la ajusta al tamaño visto
     const cv = createCanvas(CV_W, CV_H);
     cv.parent('canvas-container');
     cv.elt.setAttribute('role', 'img');
@@ -650,6 +698,8 @@ function setup() {
     iniciarEventos(cv.elt);
     fitCanvas();
     actualizarUI();
+    // Pestaña oculta: se para el bucle; al volver, el dt está acotado en avanzar() y se reinicia la medida de fps
+    document.addEventListener('visibilitychange', () => { if (document.hidden) noLoop(); else { fpsMarca = { t: 0, f: 0 }; loop(); } });
     if (window.ResizeObserver) new ResizeObserver(colocarSello).observe($('escena'));
     window.addEventListener('resize', colocarSello);
     setTimeout(colocarSello, 50);
@@ -682,16 +732,19 @@ function comprobarRetos() {
     if (wave.kind === 'continua' && Math.abs(wave.lambda - 0.5) < 0.005) RETOS_ESCENA.hecho('lambda');
     const r = (wave.A / S.baseE.A) ** 2;
     if (Math.abs(wave.f - S.baseE.f) < 1e-9 && r > 3.9 && r < 4.1) RETOS_ESCENA.hecho('energia');
-    if (S.bach && S.modo === 'longitudinal' && clasifFase().c === 'oposicion') RETOS_ESCENA.hecho('oposicion');
+    if (S.movidoQ && S.bach && S.modo === 'longitudinal' && clasifFase().c === 'oposicion') RETOS_ESCENA.hecho('oposicion');
 }
 function draw() {
     actualizarTema(TEMA_PROPIO);
     vigilarRendimiento();
-    clear();
+    // fondo estático: un solo drawImage (con 'copy' sustituye al clear())
+    const fondo = capaFondo(), ctx = drawingContext;
+    ctx.globalCompositeOperation = 'copy';
+    ctx.drawImage(fondo, 0, 0, CV_W, CV_H);
+    ctx.globalCompositeOperation = 'source-over';
     avanzar();
     comprobarRetos();
     dibujarEscena();
-    dibujarMandos();
     dibujarPanel();
     if (S.bach) dibujarGraficas(); else dibujarEnergia();
 }
@@ -799,17 +852,17 @@ function iniciarEventos(cv) {
     });
     $('sl-f').addEventListener('input', (e) => {
         const nv = +e.target.value; S.cambio = { tipo: 'f', t0: millis(), dir: Math.sign(nv - wave.f) || S.cambio.dir };
-        wave.f = nv; wave.marcarCambio(); S.baseE = { A: wave.A, f: wave.f }; mostrarValores();
+        wave.f = nv; wave.marcarCambio(); S.baseE = { A: wave.A, f: wave.f }; S.movidoQ = true; mostrarValores();
     });
     // Medio: cambiar v es cambiar de cuerda (o de muelle): la onda vuelve a empezar
     $('sl-v').addEventListener('input', (e) => {
-        wave.v = +e.target.value; S.cambio = { tipo: 'v', t0: millis(), dir: 0 };
+        wave.v = +e.target.value; S.cambio = { tipo: 'v', t0: millis(), dir: 0 }; S.movidoQ = true;
         reiniciar(); mostrarValores();
     });
-    $('sl-dx').addEventListener('input', (e) => { S.dx = +e.target.value; mostrarValores(); });
+    $('sl-dx').addEventListener('input', (e) => { S.dx = +e.target.value; S.movidoQ = true; mostrarValores(); });
     document.querySelectorAll('.dx-btn').forEach(b => b.addEventListener('click', () => {
         S.dx = Math.min(+$('sl-dx').max, +b.dataset.frac * wave.lambda);
-        $('sl-dx').value = S.dx; S.cambio.t0 = -1e9; mostrarValores();
+        $('sl-dx').value = S.dx; S.cambio.t0 = -1e9; S.movidoQ = true; mostrarValores();
     }));
     // Punto P con el teclado
     const slp = $('sl-p');
@@ -828,7 +881,7 @@ function iniciarEventos(cv) {
         cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
     });
     const mover = (xm, que) => {
-        if (que === 'Q') { S.dx = Math.max(0, Math.min(+$('sl-dx').max, Math.round((xm - S.xP) * 20) / 20)); $('sl-dx').value = S.dx; mostrarValores(); }
+        if (que === 'Q') { S.movidoQ = true; S.dx = Math.max(0, Math.min(+$('sl-dx').max, Math.round((xm - S.xP) * 20) / 20)); $('sl-dx').value = S.dx; mostrarValores(); }
         else moverP(xm);
     };
     cv.addEventListener('pointermove', (e) => {
@@ -841,6 +894,10 @@ function iniciarEventos(cv) {
     // Gráficas ampliables
     ['g1', 'g2'].forEach(k => $('zoom-' + k).addEventListener('click', () => ampliar(k)));
     $('zoom-cerrar').addEventListener('click', () => { if (S.zoom) ampliar(S.zoom); });
+    // R reinicia (si no se está escribiendo ni hay un botón o deslizador con el foco)
+    document.addEventListener('keydown', (e) => {
+        if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target.closest && e.target.closest('input, select, textarea, button, a, summary'))) { reiniciar(); actualizarUI(); }
+    });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.zoom && !document.querySelector('.panel-flotante:not([hidden]), .panel-retos:not([hidden])')) ampliar(S.zoom); });
     // Paneles, pantalla completa, tema recordado
     iniciarPopover('btn-ayuda', 'panel-ayuda');
@@ -881,7 +938,7 @@ function iniciarEventos(cv) {
         retos:    (v) => { if (si(v)) abrirRetos(); },
     });
     // Lo que llega por la dirección no cuenta como «mando recién tocado»
-    S.cambio = { tipo: null, t0: -1e9, dir: 0 };
+    S.cambio = { tipo: null, t0: -1e9, dir: 0 }; S.movidoQ = false;
     S.baseE = { A: wave.A, f: wave.f };
 }
 
