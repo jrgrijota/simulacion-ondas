@@ -52,7 +52,7 @@ window.I18N_EN = {
     "ayuda-marcar": "Tap a particle of the medium to mark it (P) and follow its motion.",
 
     // ── Bachillerato ──
-    "Bachillerato": "Sixth form (Bachillerato)",
+    "Bachillerato": "Ages 16–18",
     "Ver la ecuación, las gráficas y la fase": "Show the equation, the graphs and the phase",
     "Distancia de P a Q (Δx)": "Distance from P to Q (Δx)",
     "0,75 m": "0.75 m",
@@ -113,8 +113,8 @@ window.I18N_EN = {
     // ── Avisos para lectores de pantalla ──
     "Simulación de ondas: un foco hace vibrar una cuerda o un muelle y la onda avanza hacia la derecha. Los cambios importantes se leen en voz alta.": "Wave simulation: a source makes a string or a spring vibrate and the wave travels to the right. Important changes are read aloud.",
     "Pulso emitido.": "Pulse sent.",
-    "Nivel Bachillerato: abajo se ven las gráficas de elongación frente a la posición y frente al tiempo.": "Sixth-form level: the graphs of displacement against position and against time are shown below.",
-    "Nivel ESO: abajo se ven las magnitudes de la onda y la energía que transporta.": "Secondary level: the wave quantities and the energy it carries are shown below.",
+    "Nivel Bachillerato: abajo se ven las gráficas de elongación frente a la posición y frente al tiempo.": "Ages 16–18 level: the graphs of displacement against position and against time are shown below.",
+    "Nivel ESO: abajo se ven las magnitudes de la onda y la energía que transporta.": "Ages 12–16 level: the wave quantities and the energy it carries are shown below.",
     "Onda transversal: las partículas de la cuerda vibran arriba y abajo mientras la onda avanza hacia la derecha.": "Transverse wave: the particles of the string vibrate up and down while the wave travels to the right.",
     "Onda longitudinal: las partículas del muelle vibran adelante y atrás, en la dirección en que avanza la onda, y forman compresiones y enrarecimientos.": "Longitudinal wave: the particles of the spring vibrate back and forth, along the direction the wave travels, forming compressions and rarefactions.",
     "Comparación: arriba la onda transversal y abajo la longitudinal, con el mismo foco y el mismo medio.": "Comparison: the transverse wave above and the longitudinal one below, with the same source and the same medium.",
@@ -165,8 +165,8 @@ window.I18N_EN = {
     // ── Escena nueva: cabecera, mandos y paneles ──
     "Transversal · cuerda": "Transverse · string",
     "Longitudinal · muelle": "Longitudinal · spring",
-    "ESO": "Secondary",
-    "Bach": "6th form",
+    "ESO": "Ages 12–16",
+    "Bach": "16–18",
     "Retos": "Challenges",
     "Ocultar": "Hide",
     "Ritmo": "Pace",
@@ -363,7 +363,7 @@ window.I18N_EN = {
     "Empieza con una amplitud pequeña.": "Start with a small amplitude.",
     "Haz que la onda llegue al final de la regla en menos de 2 s.": "Make the wave reach the end of the ruler in under 2 s.",
     "Envía un pulso y deja que pase por P.": "Send a pulse and let it pass P.",
-    "(Bachillerato) Pon P y Q en oposición de fase en el muelle.": "(Sixth form) Put P and Q in antiphase on the spring.",
+    "(Bachillerato) Pon P y Q en oposición de fase en el muelle.": "(Ages 16–18) Put P and Q in antiphase on the spring.",
     // Transporte, enlace y teclado (v1.3)
     "Enlace para clase": "Class link",
     "Copia un enlace que abre la simulación tal como está ahora": "Copies a link that opens the simulation just as it is now",
