@@ -536,25 +536,28 @@ function dibujarEnergia() {
     const ol = { fs: 15, w: 500, sys: true, c: THEME.mut };
     T(px, y + 70, lab1, ol); T(px + w, y + 70, val1, { fs: 17, w: 700, a: 'end', c: THEME.v });
     barra(px, y + 80, w, 14, fr1, TAG.v);
-    T(px, y + 124, labP, Object.assign({}, ol, { fs: caber(labP, w - 44, ol) })); T(px + w, y + 124, '0 m', { fs: 17, w: 700, a: 'end', c: THEME.P });
+    const labPc = caber(labP, w - 44, ol) >= 11 ? labP : i18n.t(comp ? 'La cinta P y la espira P han avanzado' : muelle ? 'La espira P ha avanzado' : 'La cinta P se ha movido a la derecha');
+    T(px, y + 124, labPc, Object.assign({}, ol, { fs: caber(labPc, w - 44, ol) })); T(px + w, y + 124, '0 m', { fs: 17, w: 700, a: 'end', c: THEME.P });
     forma(R(px, y + 134, w, 14, 7), { f: THEME.hund, s: THEME.linea, sw: 1.5 });
     const xp = px + w * S.xP / L_MEDIO, yb = y + 141;
     forma(E(xp, yb, 8, 8), { f: TAG.P, s: INK, sw: 2.2 });
     const tx = i18n.t(comp ? 'la cinta sube y baja; la espira va y viene' : muelle ? 'solo va y viene' : 'solo sube y baja'), otx = { fs: 13, w: 600, c: THEME.P, sys: true };
     const tw = anchoT(tx, otx) + (comp ? 22 : 0), dcha = xp + 30 + tw < px + w - 6;
     const ax = dcha ? xp + 14 : xp - 14;
+    // si no cabe a ningún lado de P, el rótulo va debajo de la barra (no se sale del panel)
+    const debajo = !dcha && xp - 30 - tw < px + 6, Tp = (xx, yy, t, o) => debajo ? T(px, y + 167, t, Object.assign(o, { a: 'start' })) : T(xx, yy, t, o);
     if (comp) {
         // las dos flechas: la cinta sube y baja; la espira va y viene
         const s = dcha ? 1 : -1, ax2 = ax + s * 22;
         flecha(ax, yb, ax, yb - 12, THEME.P, 1.8, 5); flecha(ax, yb, ax, yb + 12, THEME.P, 1.8, 5);
         flecha(ax2, yb, ax2 + 8, yb, THEME.P, 1.8, 5); flecha(ax2, yb, ax2 - 8, yb, THEME.P, 1.8, 5);
-        T(ax2 + s * 14, yb + 5, tx, Object.assign(otx, { a: dcha ? 'start' : 'end' }));
+        Tp(ax2 + s * 14, yb + 5, tx, Object.assign(otx, { a: dcha ? 'start' : 'end' }));
     } else {
         if (muelle) { flecha(ax, yb, ax + 8, yb, THEME.P, 1.8, 5); flecha(ax, yb, ax - 8, yb, THEME.P, 1.8, 5); }
         else { flecha(ax, yb, ax, yb - 12, THEME.P, 1.8, 5); flecha(ax, yb, ax, yb + 12, THEME.P, 1.8, 5); }
-        T(dcha ? ax + (muelle ? 14 : 10) : ax - (muelle ? 14 : 10), yb + 5, tx, Object.assign(otx, { a: dcha ? 'start' : 'end' }));
+        Tp(dcha ? ax + (muelle ? 14 : 10) : ax - (muelle ? 14 : 10), yb + 5, tx, Object.assign(otx, { a: dcha ? 'start' : 'end' }));
     }
-    forma(`M${px} ${y + 172}H${px + w}`, { s: THEME.linea, sw: 1.2, op: 0.7 });
+    forma(`M${px} ${y + 176}H${px + w}`, { s: THEME.linea, sw: 1.2, op: 0.7 });
     // energía: barra proporcional a E (al doble de amplitud, el cuádruple de barra)
     T(px, y + 200, i18n.t('Energía que transporta la onda'), ol);
     T(px + w, y + 200, 'E ∝ A² · f²', { fs: 14, w: 600, a: 'end', c: THEME.mut, sys: true });
