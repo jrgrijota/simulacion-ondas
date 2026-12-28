@@ -141,7 +141,7 @@ function cajaVibrador(o) {
     forma(R(12, 13, 92, 46, 8), { f: CF.headBg, s: CF.headEdge, sw: 2 });
     forma(R(16, 16, 38, 4, 2), { f: '#fff', op: 0.12 });
     T(58, 38, o.f, { fs: caber(o.f, 86, { fs: 21, w: 700 }), w: 700, a: 'middle', c: '#ffffff' });
-    T(58, 53, o.T, { fs: 11.5, w: 600, a: 'middle', c: '#9fc4e0', sys: true });
+    T(58, 54, o.T, { fs: 12.5, fija: true, w: 600, a: 'middle', c: '#9fc4e0', sys: true });   // letra de la pantalla del aparato: tamaño fijo para que no se monte en la frecuencia
     TL(58, 74, i18n.t('vibrador'), { fs: 11, w: 600, a: 'middle', c: '#b9d0e3', ls: 0.6 });
     // pomo de la amplitud con su escala
     const kx = 128, ky = 36, ang = -225 + o.aFr * 270;

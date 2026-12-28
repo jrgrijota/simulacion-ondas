@@ -1,6 +1,12 @@
 // Traducciones al catalán de la interfaz: «texto en español» → «texto en catalán».
 // Las usa js/i18n.js cuando la página se abre con ?lang=ca.
 window.I18N_CA = {
+  // Pestañas del móvil girado
+  "Onda": "Ona",
+  "Mandos": "Controls",
+  "Experimento": "Experiment",
+  "Explicación": "Explicació",
+  "Qué se ve": "Què es veu",
     // ── Cabecera ──
     "Ondas — Simulación interactiva": "Ones — Simulació interactiva",
     "Ondas": "Ones",

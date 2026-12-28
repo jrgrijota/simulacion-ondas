@@ -1,6 +1,12 @@
 // Traducciones al euskera de la interfaz: «texto en español» → «texto en euskera».
 // Las usa js/i18n.js cuando la página se abre con ?lang=eu.
 window.I18N_EU = {
+  // Pestañas del móvil girado
+  "Onda": "Uhina",
+  "Mandos": "Kontrolak",
+  "Experimento": "Esperimentua",
+  "Explicación": "Azalpena",
+  "Qué se ve": "Zer ikusten da",
     // ── Cabecera ──
     "Ondas — Simulación interactiva": "Uhinak — Simulazio interaktiboa",
     "Ondas": "Uhinak",
