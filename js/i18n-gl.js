@@ -1,6 +1,12 @@
 // Traducciones al gallego de la interfaz: «texto en español» → «texto en gallego».
 // Las usa js/i18n.js cuando la página se abre con ?lang=gl.
 window.I18N_GL = {
+  // Pestañas del móvil girado
+  "Onda": "Onda",
+  "Mandos": "Controis",
+  "Experimento": "Experimento",
+  "Explicación": "Explicación",
+  "Qué se ve": "Que se ve",
     // ── Cabecera ──
     "Ondas — Simulación interactiva": "Ondas — Simulación interactiva",
     "Ondas": "Ondas",
