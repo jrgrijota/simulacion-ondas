@@ -2,6 +2,7 @@
 // Las usa js/i18n.js cuando la página se abre con ?lang=eu.
 window.I18N_EU = {
   // Pestañas del móvil girado
+  "De cerca": "Gertutik",
   "Onda": "Uhina",
   "Mandos": "Kontrolak",
   "Experimento": "Esperimentua",

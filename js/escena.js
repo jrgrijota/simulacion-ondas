@@ -995,6 +995,7 @@ function colocarSello() {
 window.LETRA_APAISADO = true;
 window.VISTAS_APAISADO = [   // la cuerda ocupa todo el ancho: los mandos y la explicación, aparte y legibles
     { nombre: 'Onda', x: 0, y: 0, w: 1330, h: 378, letra: false },
+    { nombre: 'De cerca', x: 0, y: 0, w: 740, h: 378 },
     { nombre: 'Mandos', x: 0, y: 380, w: 441, h: 300 },
     { nombre: 'Explicación', x: 441, y: 380, w: 889, h: 300 },
 ];
