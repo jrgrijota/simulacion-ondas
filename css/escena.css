@@ -26,9 +26,9 @@ body .barra-sus { min-height: 54px; }
 #btn-pulso { min-width: 156px; }
 #btn-pulso:disabled { opacity: .4; cursor: default; }
 #btn-pulso:disabled:hover { border-color: var(--line); }
-body .barra-sus .sus-info { margin: 0 0 0 6px; font-size: .9rem; line-height: 1.35; }
+body .barra-sus .sus-info { margin: 0 0 0 6px; font-size: .94rem; line-height: 1.35; }
 body .barra-sus .sus-info strong { font-weight: 600; color: var(--title); }
-body .barra-sus .sus-info em { font-size: .85rem; color: var(--muted); }
+body .barra-sus .sus-info em { font-size: .94rem; color: var(--muted); }
 .acciones-sim { display: flex; gap: 12px; margin-left: auto; }
 .acciones-sim .boton-suelto { min-width: 130px; }
 @media (max-width: 1180px) {
